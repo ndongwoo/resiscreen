@@ -182,6 +182,13 @@ describe('저널 등재 목록', () => {
   });
   it('SCIE 목록이 없으면 INFO, 있으면 ISSN으로 대조하고 ESCI 단독은 WARNING', async () => {
     expect(by((await run({}, null)).findings, 'P-JOUR-SCIE-SKIP')).toHaveLength(1);
+    // 목록이 없으면 논문마다 MJL 확인 링크: 서지 ISSN이 있으면 ISSN, 없으면 저널명으로 검색
+    const withIssn = by((await run({}, onlyCrossref({}))).findings, 'P-JOUR-SCIE-SKIP');
+    expect(withIssn).toHaveLength(1);
+    expect(withIssn[0]).toMatchObject({ level: 'INFO', row: 4, detail: { link: 'https://mjl.clarivate.com/search-results?issn=1111-1111&hide_exact_match_fl=true', issn: '11111111' } });
+    expect(withIssn[0]!.message).toContain('ISSN 1111-1111');
+    expect(String(by((await run({}, null)).findings, 'P-JOUR-SCIE-SKIP')[0]!.detail?.['link'])).toMatch(/^https:\/\/mjl\.clarivate\.com\/search-results\?search=/);
+    expect(by((await run({}, onlyCrossref({}), { ...KCI, scie: { source: 's', as_of: '', journals: [] } })).findings, 'P-JOUR-SCIE-SKIP')).toHaveLength(0);
     const scie = (status: string): JournalLists => ({ ...KCI, scie: { source: 'scie.csv', as_of: '', journals: [{ issn: '11111111', eissn: '', name_en: 'Journal of Synthetic Testing', status }] } });
     expect(by((await run({}, onlyCrossref({}), scie('SCIE'))).findings, 'P-JOUR-SCIE')).toHaveLength(0);
     expect(by((await run({}, onlyCrossref({}), scie('ESCI'))).findings, 'P-JOUR-SCIE')[0]!.detail).toMatchObject({ esci_only: true });

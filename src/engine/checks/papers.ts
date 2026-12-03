@@ -12,7 +12,7 @@ import { colToIndex, indexToCol } from '../xlsx/refs.ts';
 import { formalDate, hasFormalEvidence, norm, normDoi, pageCount, validDoi } from '../biblio/match.ts';
 import type { BiblioClient, LookupResult } from '../biblio/client.ts';
 import type { BiblioRecord } from '../biblio/types.ts';
-import { JournalIndex, normIssn, scieStatus, type JournalLists } from '../journals.ts';
+import { JournalIndex, mjlLink, normIssn, scieStatus, type JournalLists } from '../journals.ts';
 
 export interface PapersConfig {
   sheet: string;
@@ -191,7 +191,6 @@ export async function runPaperStage(ctx: Context, opts: PaperStageOptions): Prom
   const isDomestic = (p: PaperRow) => isKciClaim(p) || Boolean(related?.find([], [p.journal]) ?? kci?.find([], [p.journal]));
 
   if (!only && !opts.client) emit('lookup_off', { sheet: c.sheet });
-  if (!only && !scie && papers.some((p) => (claims['scie'] ?? []).includes(p.claim))) emit('scie_skip', { sheet: c.sheet });
 
   // 1단계: 외부 조회(출처별 요청 간격 안에서 여러 논문을 동시에)
   const looks: (LookupResult | null)[] = papers.map(() => null);
@@ -300,6 +299,18 @@ export async function runPaperStage(ctx: Context, opts: PaperStageOptions): Prom
         row: p.row,
         message: lead + (rules.get('discontinued_journal')?.message ?? ''),
         detail: { journal: p.journal, ...gone },
+      });
+    }
+    // SCIE 목록이 없으면(병원 담당자) 판정하지 않고 논문마다 MJL 확인 링크를 준다
+    if (!scie && (claims['scie'] ?? []).includes(p.claim)) {
+      const issn = issns.map(normIssn).find(Boolean) ?? '';
+      const name = matched[0]?.journal || p.journal;
+      emit('scie_skip', {
+        sheet: c.sheet,
+        cell: `${c.columns['journal']}${p.row}`,
+        row: p.row,
+        message: `${rules.get('scie_skip')?.message ?? ''}${issn ? ` (ISSN ${issn.slice(0, 4)}-${issn.slice(4)})` : ' (ISSN을 찾지 못해 저널명으로 검색합니다)'}`,
+        detail: { link: mjlLink(issn, name), issn: issn || null },
       });
     }
     if (scie && (claims['scie'] ?? []).includes(p.claim)) {

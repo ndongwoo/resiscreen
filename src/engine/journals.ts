@@ -125,6 +125,15 @@ export function scieStatus(entry: JournalEntry): 'listed' | 'esci' | 'not_listed
   return 'not_listed';
 }
 
+export const MJL_URL = 'https://mjl.clarivate.com/search-results';
+
+/** Clarivate Master Journal List 검색 주소: ISSN이 있으면 ISSN, 없으면 저널명으로 찾는다 */
+export function mjlLink(issn: string, name: string): string {
+  const i = normIssn(issn);
+  if (i) return `${MJL_URL}?issn=${i.slice(0, 4)}-${i.slice(4)}&hide_exact_match_fl=true`;
+  return `${MJL_URL}?search=${encodeURIComponent(name.trim())}`;
+}
+
 /** RFC 4180 CSV(따옴표·줄바꿈 포함 칸) */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];

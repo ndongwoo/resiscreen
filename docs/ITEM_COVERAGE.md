@@ -287,7 +287,7 @@
 | 논문 | P-JOUR-KCI | WARNING | - | 국내지로 기재했으나 KCI 등재(후보)지·유관학회지 목록에서 찾지 못했습니다. 인정 대상 학술지인지 확인하세요. |
 | 논문 | P-JOUR-DEFUNCT | WARNING | - | 현재 발행되지 않는 학술지입니다. 학술지명을 확인하세요. |
 | 논문 | P-JOUR-SCIE | WARNING | - | SCI/SCIE로 기재했으나 불러온 SCIE 목록에서 찾지 못했습니다(또는 ESCI 단독·미등재·확인 전으로 적힌 저널). 등재 여부를 확인하세요. |
-| 논문 | P-JOUR-SCIE-SKIP | INFO | - | SCIE 목록 미등록으로 확인 생략: SCIE 저널 목록을 불러오면 SCI/SCIE 기재 논문의 등재 여부를 확인합니다. |
+| 논문 | P-JOUR-SCIE-SKIP | INFO | - | SCI/SCIE로 기재한 논문입니다. 'MJL에서 확인' 링크(Clarivate Master Journal List)에서 Web of Science Core Collection 항목이 Science Citation Index Expanded인지 확인하세요. Emerging Sources Citation Index(ESCI)만 있으면 SCI/SCIE로 인정되지 않습니다. |
 | 논문 | P-AUTH-01 | WARNING | - | 공동 제1저자(동등 기여) 표시가 서지에 있는데 총 제1저자 수가 1로 적혀 있습니다. 표시 누락인지 확인하세요. |
 | 논문 | P-PRED-01 | INFO | - | 수련위원회 심의 대상이 될 수 있음: 적절한 논문 형식을 갖추지 못한 짧은 증례(예: ENT Journal Clinic 계열 1~2쪽)로 보입니다. |
 | 논문 | P-EVID-01 | WARNING | T(첨부) | 이 논문 행에 표지 PDF 첨부가 보이지 않습니다. 칼라 인쇄물로 따로 제출했다면 무시하세요. |

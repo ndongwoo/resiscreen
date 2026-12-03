@@ -1,11 +1,11 @@
 /**
- * SCIE 직접 확인용 저널 목록.
+ * SCIE 직접 확인용 저널 목록(학회 내부 CLI 도구 전용, 병원용 웹 엔진에는 넣지 않는다).
  * 학회 SCIE 목록을 받지 못하는 경우, 취합한 실태조사서에서 SCI/SCIE로 적힌 저널만 모아
  * 사람이 Clarivate Master Journal List(MJL)에서 하나씩 확인하도록 한다.
  * 확인을 마친 파일은 그대로 SCIE 목록으로 불러온다(구분 칸: scieStatus 참고).
  * 결과에는 저널 정보만 넣는다(병원·저자·논문 제목 없음).
  */
-import { JournalIndex, normIssn, normJournalName, scieStatus, type JournalList } from './journals.ts';
+import { JournalIndex, mjlLink as mjlByIssn, normIssn, normJournalName, scieStatus, type JournalList } from '../src/engine/journals.ts';
 
 export interface JournalMention {
   /** 실태조사서에 적은 저널명 */
@@ -28,13 +28,9 @@ export interface WorksheetRow {
   previous_status?: string;
 }
 
-export const MJL_URL = 'https://mjl.clarivate.com/search-results';
-
 /** MJL 검색 주소: ISSN이 있으면 ISSN, 없으면 저널명으로 찾는다 */
 export function mjlLink(row: Pick<WorksheetRow, 'issn' | 'eissn' | 'name'>): string {
-  const i = row.issn || row.eissn;
-  if (i) return `${MJL_URL}?issn=${i.slice(0, 4)}-${i.slice(4)}&hide_exact_match_fl=true`;
-  return `${MJL_URL}?search=${encodeURIComponent(row.name)}`;
+  return mjlByIssn(row.issn || row.eissn, row.name);
 }
 
 /**

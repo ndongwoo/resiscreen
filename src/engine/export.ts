@@ -71,6 +71,11 @@ export async function reportToXlsx(report: Report): Promise<Uint8Array> {
       message: f.message,
       basis: f.basis,
     });
+    const link = f.detail?.['link'];
+    if (typeof link === 'string' && link.startsWith('https://mjl.clarivate.com/')) {
+      row.getCell('message').value = { text: `${f.message}\n→ MJL에서 확인`, hyperlink: link };
+      row.getCell('message').font = { color: { argb: 'FF0563C1' }, underline: true };
+    }
     row.alignment = { vertical: 'top', wrapText: true };
     const color = f.level === 'ERROR' ? 'FFFDE2E2' : f.level === 'WARNING' ? 'FFFFF4D6' : undefined;
     if (color) row.getCell('level').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: color } };

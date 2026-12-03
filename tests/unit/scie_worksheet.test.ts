@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scieStatus } from '../../src/engine/journals.ts';
-import { groupJournals, mjlLink, statusOptionsConsistent } from '../../src/engine/scie_worksheet.ts';
+import { groupJournals, mjlLink, statusOptionsConsistent } from '../../tools/scie_worksheet_lib.ts';
 
 describe('SCIE 구분 칸 판정', () => {
   it('구분 칸이 없으면 등재, 있으면 SCIE·SCI만 등재', () => {

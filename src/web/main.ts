@@ -306,7 +306,7 @@ function showScie() {
     scieStatus.classList.add('ok');
     scieDelete.disabled = false;
   } else {
-    scieStatus.textContent = '불러온 목록 없음 (SCI/SCIE 기재 논문의 등재 확인을 건너뜁니다)';
+    scieStatus.textContent = '불러온 목록 없음 (SCI/SCIE 기재 논문마다 MJL 확인 링크를 보여 줍니다)';
     scieStatus.classList.remove('ok');
     scieDelete.disabled = true;
   }

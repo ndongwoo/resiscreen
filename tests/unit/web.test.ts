@@ -38,3 +38,14 @@ describe('연락처 이메일 검사', () => {
     }
   });
 });
+
+describe('결과 링크', () => {
+  it('MJL 주소만 링크로 만든다', async () => {
+    const { safeLink } = await import('../../src/web/ui.ts');
+    const f = (link: unknown) => ({ ruleId: 'P-JOUR-SCIE-SKIP', level: 'INFO', sheet: '논문', message: '', basis: '', detail: { link } }) as never;
+    expect(safeLink(f('https://mjl.clarivate.com/search-results?issn=0023-852X'))).toBe('https://mjl.clarivate.com/search-results?issn=0023-852X');
+    expect(safeLink(f('javascript:alert(1)'))).toBeNull();
+    expect(safeLink(f('https://mjl.clarivate.com.evil.example/'))).toBeNull();
+    expect(safeLink(f(undefined))).toBeNull();
+  });
+});

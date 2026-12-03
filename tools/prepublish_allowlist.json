@@ -263,6 +263,14 @@
     {
       "text": "submandibular",
       "reason": "일반 의학 용어(병명·해부 부위). A-6-EXCL-01 규칙 패턴에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "The Laryngoscope",
+      "reason": "공개 학술지 이름(SCIE 확인 목록 시험에 쓰임). 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Laryngoscope Investigative Otolaryngology",
+      "reason": "공개 학술지 이름(SCIE 확인 목록 시험에 쓰임). 사람·병원을 식별하지 않음"
     }
   ],
   "email_domains": [

@@ -1381,8 +1381,8 @@
       "target": {
         "check": "scie_skip"
       },
-      "message": "SCIE 목록 미등록으로 확인 생략: SCIE 저널 목록을 불러오면 SCI/SCIE 기재 논문의 등재 여부를 확인합니다.",
-      "basis": "Clarivate 목록은 재배포하지 않음(작업 지시 7.2)"
+      "message": "SCI/SCIE로 기재한 논문입니다. 'MJL에서 확인' 링크(Clarivate Master Journal List)에서 Web of Science Core Collection 항목이 Science Citation Index Expanded인지 확인하세요. Emerging Sources Citation Index(ESCI)만 있으면 SCI/SCIE로 인정되지 않습니다.",
+      "basis": "SCIE 등재 여부는 공개 조회 수단이 없고 Clarivate 목록은 재배포하지 않으므로(작업 지시 7.2, 학회가 병원에 목록을 줄 수 없음 2026-12-04) 판정하지 않고 확인 방법만 안내한다. 위원 판정: ESCI 단독은 0점(익명화 C병원)."
     },
     {
       "id": "P-AUTH-01",

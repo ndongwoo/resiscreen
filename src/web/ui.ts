@@ -12,6 +12,14 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   return e;
 }
 
+/** 결과에 붙일 수 있는 바깥 링크(확인 안내용). 이 주소로 시작하는 것만 링크로 만든다 */
+const LINK_PREFIXES = ['https://mjl.clarivate.com/'];
+export function safeLink(f: Finding): string | null {
+  const v = f.detail?.['link'];
+  return typeof v === 'string' && LINK_PREFIXES.some((p) => v.startsWith(p)) ? v : null;
+}
+const LINK_TEXT = 'MJL에서 확인';
+
 export const LEVEL_LABEL: Record<Level, string> = { ERROR: '제출 전 반드시 수정', WARNING: '확인 권장', INFO: '참고' };
 
 export function formLine(report: Report): string {
@@ -171,6 +179,14 @@ export function renderFindings(root: HTMLElement, report: Report, show: Set<Leve
       const lv = el('td');
       lv.append(el('span', `lvl ${f.level}`, f.level));
       const msg = el('td', '', f.message);
+      const link = safeLink(f);
+      if (link) {
+        const a = el('a', 'ext', LINK_TEXT);
+        a.href = link;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        msg.append(el('br'), a);
+      }
       if (h && !report.biblio.skipped && f.row !== undefined && RECHECKABLE_RULES.includes(f.ruleId)) {
         msg.append(el('br'), recheckButton(f.row, h));
       }
@@ -187,7 +203,7 @@ export function printableHtml(report: Report): string {
   const rows = report.findings
     .map(
       (f) =>
-        `<tr class="${esc(f.level)}"><td>${esc(f.level)}</td><td>${esc(f.sheet)}</td><td>${esc(where(f))}</td><td>${esc(f.itemCode ?? '')}</td><td>${esc(f.message)}</td><td class="b">${esc(f.basis)}</td><td class="r">${esc(f.ruleId)}</td></tr>`,
+        `<tr class="${esc(f.level)}"><td>${esc(f.level)}</td><td>${esc(f.sheet)}</td><td>${esc(where(f))}</td><td>${esc(f.itemCode ?? '')}</td><td>${esc(f.message)}${safeLink(f) ? ` <a href="${esc(safeLink(f))}" rel="noopener noreferrer">${LINK_TEXT}</a>` : ''}</td><td class="b">${esc(f.basis)}</td><td class="r">${esc(f.ruleId)}</td></tr>`,
     )
     .join('\n');
   const src = sourceLine(report)

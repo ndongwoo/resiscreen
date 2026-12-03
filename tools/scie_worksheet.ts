@@ -18,7 +18,7 @@ import { BiblioCache } from '../src/engine/biblio/cache.ts';
 import type { BiblioSettings } from '../src/engine/biblio/types.ts';
 import type { FetchLike } from '../src/engine/biblio/throttle.ts';
 import { applyAliases, parseJournalListFile, type JournalLists } from '../src/engine/journals.ts';
-import { groupJournals, mjlLink, STATUS_OPTIONS, type JournalMention } from '../src/engine/scie_worksheet.ts';
+import { groupJournals, mjlLink, STATUS_OPTIONS, type JournalMention } from './scie_worksheet_lib.ts';
 import { FileCache } from '../src/cli/filecache.ts';
 
 const root = process.cwd();
