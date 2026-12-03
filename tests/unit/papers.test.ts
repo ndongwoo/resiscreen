@@ -188,6 +188,16 @@ describe('저널 등재 목록', () => {
     const other: JournalLists = { ...KCI, scie: { source: 'scie.csv', as_of: '', journals: [{ issn: '99999999', eissn: '', name_en: 'Other' }] } };
     expect(by((await run({}, onlyCrossref({}), other)).findings, 'P-JOUR-SCIE')).toHaveLength(1);
   });
+
+  it('직접 확인한 목록: 구분이 미등재·빈칸이면 등재로 보지 않고, 서지 ISSN을 논문 결과에 남긴다', async () => {
+    const scie = (status: string): JournalLists => ({ ...KCI, scie: { source: '확인목록.xlsx', as_of: '', journals: [{ issn: '11111111', eissn: '', name_en: 'Journal of Synthetic Testing', status }] } });
+    for (const s of ['미등재', '', '못 찾음'])
+      expect(by((await run({}, onlyCrossref({}), scie(s))).findings, 'P-JOUR-SCIE')[0]!.detail).toMatchObject({ esci_only: false, list_status: s });
+    expect(by((await run({}, onlyCrossref({}), scie('ESCI만'))).findings, 'P-JOUR-SCIE')[0]!.detail).toMatchObject({ esci_only: true });
+    const r = await run({}, onlyCrossref({}), scie('SCI'));
+    expect(by(r.findings, 'P-JOUR-SCIE')).toHaveLength(0);
+    expect(r.papers?.[0]).toMatchObject({ issn: ['11111111'], matched_journal: 'Journal of Synthetic Testing' });
+  });
 });
 
 describe('DOI 열이 있는 양식', () => {

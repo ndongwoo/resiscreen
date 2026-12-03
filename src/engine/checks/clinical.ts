@@ -162,11 +162,14 @@ export function sameSheetDuplicates(ctx: Context, rule: Rule): Finding[] {
 /**
  * 서식 3행 제외 기준에 해당할 수 있는 행: 진단명·수술명(·병리) 글자에 제외 단어가 있으면 WARNING.
  * unless 단어가 함께 있으면(예: 비용절제술 + 부비동 수술) 경고하지 않는다. 결과에는 걸린 단어만 넣는다.
+ * blank 칸이 있으면 그 칸이 모두 비었을 때만 경고한다(예: 병리 결과 칸이 빈 종물 절제).
+ * 한 행에 여러 기준이 걸려도 경고는 처음 걸린 기준 하나만 낸다(규칙 파일의 순서).
  */
 export function exclusionKeywords(ctx: Context, rule: Rule): Finding[] {
   const t = rule.target;
   const out: Finding[] = [];
-  for (const e of t.sheets as { sheet: string; label: string; cols: string[]; pattern: string; unless?: string; reason: string }[]) {
+  const flagged = new Set<string>();
+  for (const e of t.sheets as { sheet: string; label: string; cols: string[]; pattern: string; unless?: string; blank?: string[]; reason: string }[]) {
     const sheet = ctx.wb.sheetByName.get(e.sheet);
     if (!sheet) continue;
     const re = new RegExp(e.pattern, 'i');
@@ -174,7 +177,9 @@ export function exclusionKeywords(ctx: Context, rule: Rule): Finding[] {
     for (const row of dataRows(sheet, t.key_col, t.first_row)) {
       const text = e.cols.map((c) => asText(sheet.cells.get(`${c}${row}`))).join(' ');
       const m = re.exec(text);
-      if (!m || unless?.test(text)) continue;
+      if (!m || unless?.test(text) || flagged.has(`${e.sheet}|${row}`)) continue;
+      if (e.blank?.some((c) => !isBlank(sheet.cells.get(`${c}${row}`)))) continue;
+      flagged.add(`${e.sheet}|${row}`);
       out.push(
         makeFinding(rule, {
           sheet: e.sheet,

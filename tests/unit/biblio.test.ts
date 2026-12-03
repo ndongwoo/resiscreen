@@ -50,6 +50,9 @@ describe('정식 출판일', () => {
     expect(formalDate(rec({ issueDate: '2025-04', publicationStatus: 'aheadofprint' })).kind).toBe('미확인');
     expect(formalDate(rec({ volume: '12', articleNumber: '345', publishedDate: '2025-06-01' })).kind).toBe('온라인 전용 권·쪽 발행일');
     expect(formalDate(rec({ onlineDate: '2025-01-02', publishedDate: '2025-01-02' })).kind).toBe('미확인');
+    // PubMed epublish의 PubDate는 온라인 게재일이라 권호 날짜로 보지 않는다
+    expect(formalDate(rec({ volume: '19', pages: '4', publicationStatus: 'epublish', onlineDate: '2025-12-06', issueDate: '2025-12-06', printDate: '2025-12-06' }, 'pubmed'))).toEqual({ date: '2025-12-06', kind: '온라인 전용 권·쪽 발행일' });
+    expect(formalDate(rec({ volume: '187', pages: '392-405', publicationStatus: 'ppublish', onlineDate: '2025-07-15', issueDate: '2026' }, 'pubmed'))).toEqual({ date: '2026', kind: '권호 발행일' });
   });
   it('선출판 판별', () => {
     expect(hasFormalEvidence(rec({ onlineDate: '2025-01-02' }))).toBe(false);
@@ -232,6 +235,25 @@ describe('논문 한 편 조회', () => {
   it('모든 출처 실패 → failed', async () => {
     const { f } = fakeFetch({});
     expect((await client(f).lookup(q)).status).toBe('failed');
+  });
+  it('제목으로 맞은 Crossref 기록에 권호 날짜가 없으면 DOI로 한 번 더 조회해 journal-issue 날짜를 채운다(온라인 전용 권호 포함)', async () => {
+    const item = crossrefItem({ 'published-print': undefined, 'published-online': { 'date-parts': [[2025, 12, 25]] }, published: { 'date-parts': [[2025, 12, 25]] } });
+    const { f, calls } = fakeFetch({
+      crossref: (url) =>
+        url.includes('/works/')
+          ? resp(200, JSON.stringify({ message: { ...item, 'journal-issue': { issue: '1', 'published-online': { 'date-parts': [[2026, 1]] } } } }))
+          : crossrefSearch([item]),
+      pubmed: pubmedEmpty,
+    });
+    const c = client(f);
+    const r = await c.lookup(q);
+    expect(r.status).toBe('matched');
+    expect(r.matched[0]!.record.issueDate).toBe('2026-01');
+    expect(formalDate(r.matched[0]!.record)).toEqual({ date: '2026-01', kind: '권호 발행일' });
+    expect(calls.filter((u) => u.includes('/works/10.1234')).length).toBe(1);
+    const n = calls.length;
+    await c.lookup(q);
+    expect(calls.length).toBe(n); // DOI 조회 결과도 캐시
   });
   it('국내지는 Crossref를 먼저, 맞으면 PubMed를 부르지 않는다', async () => {
     const { f, calls } = fakeFetch({ crossref: () => crossrefSearch([crossrefItem()]), pubmed: pubmedEmpty });

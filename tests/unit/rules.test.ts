@@ -227,6 +227,40 @@ describe('evidence', () => {
     ]);
     expect(f.every((x) => x.level === 'WARNING')).toBe(true);
   });
+  it('A-6-EXCL-01: 병리 표기 bx·종양 절제 생검·침샘 절제 동반은 넘기고, LN 생검·결석·점막 병변·악성 병리·병리 없는 mass는 한 행에 한 번 경고', async () => {
+    const r = await run({
+      patch: {
+        'i 두경부양성': {
+          E13: 'Parotid mass (bx: Warthin tumor) (가상)', F13: 'Superficial parotidectomy (가상)',
+          E14: 'Lipoma, neck (가상)', F14: 'Excision & biopsy (가상)', G14: 'Lipoma (가상)',
+          E15: 'Lymphadenopathy, neck (가상)', F15: 'Excisional biopsy (가상)', G15: 'Reactive hyperplasia (가상)',
+          E16: 'Plunging ranula (가상)', F16: 'SLG resection (가상)',
+          E17: 'Sialolithiasis, SMG (가상)', F17: 'Sialendoscopic stone removal (가상)',
+          E18: 'Tongue mass (가상)', F18: 'Excision of tongue mass (가상)', G18: 'Fibroepithelial polyp (가상)',
+          E19: 'Neck mass (가상)', F19: 'Excision of neck mass (가상)', G19: 'Papillary thyroid carcinoma (가상)',
+          E20: 'Epidermal inclusion cyst (가상)', F20: 'Excision (가상)',
+          E21: 'Mass, neck (가상)', F21: 'Ex. & Bx. (가상)',
+          E22: "Warthin's tumor, parotid (가상)", F22: 'Removal of parotid tumor (가상)',
+        },
+        'h 갑상선': { E10: 'Thyroid cancer (가상)', F10: 'Excisional biopsy of paratracheal LN (가상)' },
+        'c 두경부악성': {
+          E10: 'Gingiva cancer (bx: SCC) (가상)', F10: 'Wide excision (가상)',
+          E11: 'Thyroid cancer (가상)', F11: 'Neck lymphatic dissection (가상)',
+          E12: 'Larynx mass (가상)', F12: 'LMS biopsy (가상)',
+        },
+      },
+    });
+    expect(by(r.findings, 'A-6-EXCL-01').map((x) => [x.sheet, x.row, x.detail?.['keyword']])).toEqual([
+      ['c 두경부악성', 12, 'lms'],
+      ['h 갑상선', 10, 'biopsy'],
+      ['i 두경부양성', 15, 'biopsy'],
+      ['i 두경부양성', 17, 'sialolith'],
+      ['i 두경부양성', 18, 'fibroepithelial polyp'],
+      ['i 두경부양성', 19, 'carcinoma'],
+      ['i 두경부양성', 20, 'epidermal inclusion cyst'],
+      ['i 두경부양성', 21, 'mass'],
+    ]);
+  });
   it('A-6 확인서 첨부 없음 → WARNING', async () => {
     const spec = syntheticForm(rules, formulas);
     spec.sheets.find((s) => s.name === 'A-6')!.oles = [];

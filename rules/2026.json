@@ -734,12 +734,11 @@
             "sheet": "c 두경부악성",
             "label": "두경부악성종양",
             "cols": [
-              "E",
-              "F"
+              "G"
             ],
             "pattern": "\\bthyroidectomy\\b|\\bthyroid\\s*(ca|cancer|carcinoma)\\b|\\bPTC\\b",
-            "unless": "laryngectomy|pharyngectomy|neck\\s*dissection|\\b(M?RND|SND|[MLC]ND|ACND|ND)\\b",
-            "reason": "갑상선 악성종양은 제외됩니다."
+            "unless": "laryngectomy|pharyngectomy|neck\\s*(lymphatic\\s*)?dissection|lymph\\s*node\\s*dissection|\\b(M?RND|SND|[MLC]ND|ACND|ND)\\b",
+            "reason": "병리 결과가 악성입니다. 악성 종양은 두경부 양성종양 수술 대상이 아닐 수 있습니다(악성종양 근치수술 기준도 확인하세요)."
           },
           {
             "sheet": "c 두경부악성",
@@ -748,9 +747,9 @@
               "E",
               "F"
             ],
-            "pattern": "\\b(biopsy|bx|LMS)\\b|laryngo\\s*micro|micro\\s*laryngo",
-            "unless": "laryngectomy|pharyngectomy|glossectomy|maxillectomy|mandibulectomy|neck\\s*dissection|parotidectomy",
-            "reason": "biopsy·LMS는 제외됩니다."
+            "pattern": "\\b(biopsy|bx)\\b(?!\\s*:)|\\bLMS\\b|laryngo\\s*micro|micro\\s*laryngo",
+            "unless": "ectomy|neck\\s*(dissection|exploration)|\\b(M?RND|E?RND|SND|TORS|TOLOP)\\b|cordectomy|wide\\s*excision|resection",
+            "reason": "biopsy·LMS는 제외됩니다('bx:'처럼 병리를 적은 표기는 보지 않습니다)."
           },
           {
             "sheet": "h 갑상선",
@@ -764,6 +763,17 @@
             "reason": "Parathyroidectomy는 갑상선 적출술에 넣을 수 없습니다."
           },
           {
+            "sheet": "h 갑상선",
+            "label": "갑상선 적출술",
+            "cols": [
+              "E",
+              "F"
+            ],
+            "pattern": "\\b(biopsy|bx)\\b(?!\\s*:)",
+            "unless": "\\bthyroidectomy\\b|\\blobectomy\\b",
+            "reason": "생검만 한 수술은 갑상선 적출술이 아닙니다."
+          },
+          {
             "sheet": "i 두경부양성",
             "label": "두경부양성종양",
             "cols": [
@@ -771,8 +781,80 @@
               "F",
               "G"
             ],
-            "pattern": "\\b(biopsy|bx|ranula|mucocele|papilloma|epiderm(al|oid)\\s*cyst)\\b|preauricular\\s*(fistula|sinus|pit|cyst)",
-            "reason": "LN biopsy·ranula·mucocele·preauricular fistula·epidermal cyst·papilloma 등은 제외됩니다."
+            "pattern": "\\b(biopsy|bx)\\b(?!\\s*:)",
+            "unless": "paro\\w*ectomy|sistrunk|\\bSLG\\b|\\bSMG\\b|sublingual\\s*gland|submandibular\\s*gland|sialadenectomy|gland\\s*(excision|resection)|thyroidectomy|thyroglossal|TGDC|branchial|\\bBCC\\b|^(?![\\s\\S]*(\\blymph|\\bLN\\b|lymphaden|\\bnodes?\\b|follicular\\s*hyperplasia|reactive|negative\\s*for\\s*malignancy|kikuchi))[\\s\\S]*(excis|resect|ectomy|\\bex\\.?\\s*&)",
+            "reason": "림프절 절제·절개 생검(LN excisional/incisional biopsy)은 제외됩니다. 종양을 절제한 경우는 그대로 두세요."
+          },
+          {
+            "sheet": "i 두경부양성",
+            "label": "두경부양성종양",
+            "cols": [
+              "E",
+              "F",
+              "G"
+            ],
+            "pattern": "\\b(ranula|mucocele)\\b",
+            "unless": "paro\\w*ectomy|sistrunk|\\bSLG\\b|\\bSMG\\b|sublingual\\s*gland|submandibular\\s*gland|sialadenectomy|gland\\s*(excision|resection)",
+            "reason": "단순 ranula·mucocele은 제외됩니다(침샘 절제를 함께 했으면 그대로 두세요)."
+          },
+          {
+            "sheet": "i 두경부양성",
+            "label": "두경부양성종양",
+            "cols": [
+              "E",
+              "F",
+              "G"
+            ],
+            "pattern": "\\bpapilloma\\b|epiderm(al|oid)\\s*(inclusion\\s*)?cyst|preauricular\\s*(fistula|sinus|pit|cyst)",
+            "unless": "paro\\w*ectomy|sistrunk|\\bSLG\\b|\\bSMG\\b|sublingual\\s*gland|submandibular\\s*gland|sialadenectomy|gland\\s*(excision|resection)",
+            "reason": "papilloma·epidermal cyst·preauricular fistula는 제외됩니다."
+          },
+          {
+            "sheet": "i 두경부양성",
+            "label": "두경부양성종양",
+            "cols": [
+              "E",
+              "F",
+              "G"
+            ],
+            "pattern": "sialolith|\\bstones?\\b|sialendoscop|sialoendoscop",
+            "unless": "adenoma|tumou?r|parotidectomy|sialadenectomy|resection\\s*of\\s*(the\\s*)?(SMG|submand\\w*)|(SMG|submand\\w*\\s*gland)\\s*(\\(SMG\\)\\s*)?(excis|resect)",
+            "reason": "침샘 결석 제거는 종양 수술이 아니어서 산정 기준에 해당하지 않을 수 있습니다."
+          },
+          {
+            "sheet": "i 두경부양성",
+            "label": "두경부양성종양",
+            "cols": [
+              "E",
+              "F",
+              "G"
+            ],
+            "pattern": "leukoplakia|dysplasia|fibroepithelial\\s*polyp|hyperkeratosis|granulation\\s*tissue|\\bulcer\\b|(epithelial|reactive)\\s*hyperplasia",
+            "unless": "paro\\w*ectomy|sistrunk|\\bSLG\\b|\\bSMG\\b|sublingual\\s*gland|submandibular\\s*gland|sialadenectomy|gland\\s*(excision|resection)|thyroglossal|TGDC|branchial|lymph",
+            "reason": "점막에 국한된 병변(병리: 백반증·이형성·섬유상피성 용종 등)은 제외됩니다."
+          },
+          {
+            "sheet": "i 두경부양성",
+            "label": "두경부양성종양",
+            "cols": [
+              "G"
+            ],
+            "pattern": "carcinoma|lymphoma|sarcoma|melanoma|\\bSCC\\b|\\bcancer\\b",
+            "reason": "병리 결과가 악성입니다. 악성 종양은 두경부 양성종양 수술 대상이 아닐 수 있습니다(악성종양 근치수술 기준도 확인하세요)."
+          },
+          {
+            "sheet": "i 두경부양성",
+            "label": "두경부양성종양",
+            "cols": [
+              "E",
+              "F"
+            ],
+            "pattern": "^(?![\\s\\S]*(adenoma|warthin|lipoma|schwannoma|neuroma|hemangioma|lymphangioma|angiofibroma|neoplasm|cyst|castleman|\\bbx\\s*:|papilloma|fibroma|malformation))[\\s\\S]*\\bmass\\b",
+            "unless": "paro\\w*|sistrunk|\\bSLG\\b|\\bSMG\\b|sublingual\\s*gland|submandibular\\s*gland|sialadenectomy|thyroglossal|TGDC|branchial|\\bBCC\\b",
+            "blank": [
+              "G"
+            ],
+            "reason": "진단명이 'mass'뿐이고 병리 결과가 없습니다. 경부·구강 양성 종양은 병리 결과를 적어야 하며, 빠지면 불인정됩니다(예외 없음)."
           },
           {
             "sheet": "j 청각재활",
@@ -787,8 +869,8 @@
         ]
       },
       "message": "서식 3행 제외 기준에 해당하면 빼고, 해당하지 않으면 그대로 두세요.",
-      "basis": "각 수술 시트 A3 포함·제외 기준(2026 서식). a: Myringoplasty 제외. b: 단순 비용절제술 제외. c: 갑상선 악성종양, biopsy, LMS, mass excision 제외. h: Parathyroidectomy 제외(FAQ). i: 전신마취 구강·두경부 종양만, LN excisional/incisional biopsy·단순 ranula/mucocele/preauricular fistula/epidermal cyst/papilloma·피부/피하/점막 국한 병변 제외. j: 두개저수술 제외. 단어만 보고 판단하므로 확인 권장(WARNING)이다.",
-      "todo": "익명화 G~Y 평가 전·후로 만든 규칙이다(표본 내). 피부·피하·점막 국한 병변, 전신마취 여부, c의 mass excision은 글자로 판별하기 어려워 넣지 않았다. 갑상선암이라도 경부 청소술(ND)을 함께 한 행은 위원들이 인정해 경고하지 않는다(익명화 B·E병원, 2026-12-04)."
+      "basis": "각 수술 시트 A3 포함·제외 기준(2026 서식). a: Myringoplasty 제외. b: 단순 비용절제술 제외. c: 갑상선 악성종양, biopsy, LMS, mass excision 제외. h: Parathyroidectomy 제외(FAQ). i: 병리 결과 명시 필요(neck mass excision 단순 표기에 병리 없으면 불인정), 전신마취 구강·두경부 종양만, LN excisional/incisional biopsy·단순 ranula/mucocele/preauricular fistula/epidermal cyst/papilloma·피부/피하/점막 국한 병변 제외. j: 두개저수술 제외. i의 결석 제거·점막 병변·악성 병리는 '종양'·'점막 국한 병변 제외' 문구와 위원 제외 사례(익명화 K·U·J병원)로 만들었다. 단어만 보고 판단하므로 확인 권장(WARNING)이다.",
+      "todo": "익명화 G~Y 평가 전·후로 만든 규칙이다(표본 내, docs/private/수술기준_위원일관성_2026-12-04.md). 전신마취 여부, c의 mass excision은 글자로 판별하기 어렵다. 갑상선암 + 경부청소술, 점막 병변 범위, 양성 시트의 악성 종양, 결석 제거는 위원마다 적용이 달라 학회 질의 대상이다. 한 행에는 경고를 한 번만 낸다."
     },
     {
       "id": "A-6-PATH-01",
@@ -1288,7 +1370,7 @@
       "target": {
         "check": "scie"
       },
-      "message": "SCI/SCIE로 기재했으나 불러온 SCIE 목록에서 찾지 못했습니다(또는 ESCI 단독). 등재 여부를 확인하세요.",
+      "message": "SCI/SCIE로 기재했으나 불러온 SCIE 목록에서 찾지 못했습니다(또는 ESCI 단독·미등재·확인 전으로 적힌 저널). 등재 여부를 확인하세요.",
       "basis": "논문주의사항 4): SCIE 등재지. 목록은 사용자가 불러온 파일 기준"
     },
     {

@@ -160,8 +160,10 @@ export interface FormalDate {
 
 /** 정식 출판일. Crossref의 일반 published 날짜만으로는 정식 출판으로 보지 않는다(ResiReview v3.5). */
 export function formalDate(r: BiblioRecord): FormalDate {
-  if (dateInterval(r.printDate)) return { date: r.printDate, kind: '인쇄일' };
-  if (r.publicationStatus !== 'aheadofprint' && dateInterval(r.issueDate)) return { date: r.issueDate, kind: '권호 발행일' };
+  // PubMed epublish의 PubDate(CitedMedium=Print여도)는 온라인 게재일과 같아 인쇄·권호 날짜로 보지 않는다(온라인 전용 분기로 간다)
+  const epubOnly = r.source === 'pubmed' && r.publicationStatus === 'epublish';
+  if (!epubOnly && dateInterval(r.printDate)) return { date: r.printDate, kind: '인쇄일' };
+  if (r.publicationStatus !== 'aheadofprint' && !epubOnly && dateInterval(r.issueDate)) return { date: r.issueDate, kind: '권호 발행일' };
   const issued = Boolean(r.volume && (r.pages || r.articleNumber));
   if (issued && r.publicationStatus !== 'aheadofprint') {
     const d = r.source === 'crossref' ? r.publishedDate : r.publicationStatus === 'epublish' ? r.onlineDate : '';

@@ -107,6 +107,24 @@ export class JournalIndex {
   }
 }
 
+const SCIE_NEGATIVE = /미등재|아님|없음|못\s*찾|미확인|확인\s*전|해당\s*없|\bnot\b|^\s*no\s*$|^\s*x\s*$/i;
+const SCIE_POSITIVE = /(^|[^A-Za-z])SCIE?([^A-Za-z]|$)|science\s+citation\s+index/i;
+
+/**
+ * SCIE 목록 항목의 구분 칸 판정.
+ *  - 구분 칸이 없는 목록(학회·Clarivate 배포 목록): 목록에 있으면 등재
+ *  - 구분 칸이 있는 목록(직접 확인한 목록 포함): SCIE·SCI·Science Citation Index라고 적힌 행만 등재.
+ *    ESCI만 적힌 행은 'esci', 미등재·빈칸(확인 전)·그 밖의 값은 'not_listed'
+ */
+export function scieStatus(entry: JournalEntry): 'listed' | 'esci' | 'not_listed' {
+  if (entry.status === undefined) return 'listed';
+  const s = entry.status.trim();
+  if (!s || SCIE_NEGATIVE.test(s)) return 'not_listed';
+  if (SCIE_POSITIVE.test(s)) return 'listed';
+  if (/(^|[^A-Za-z])ESCI([^A-Za-z]|$)|emerging\s+sources/i.test(s)) return 'esci';
+  return 'not_listed';
+}
+
 /** RFC 4180 CSV(따옴표·줄바꿈 포함 칸) */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -187,7 +205,7 @@ export async function parseJournalListFile(bytes: Uint8Array, fileName: string):
     const journals: JournalEntry[] = [];
     for (const r of rows.slice(h + 1)) {
       const e: JournalEntry = { issn: normIssn(r[iI] ?? ''), eissn: normIssn(r[iE] ?? ''), name_en: (r[iN] ?? '').trim() };
-      if (iD >= 0) e.status = (r[iD] ?? '').trim();
+      if (iD >= 0) e.status = (r[iD] ?? '').trim(); // 구분 칸이 있으면 빈칸도 ''로 남겨 '확인 전'으로 본다
       if (e.issn || e.eissn || e.name_en) journals.push(e);
     }
     if (journals.length === 0) break;

@@ -241,6 +241,24 @@ export class BiblioClient {
     if (sources.some((s) => s.error === 'cancelled')) return { status: 'cancelled', sources, matched: [] };
     if (signal?.aborted) return { status: 'cancelled', sources, matched: [] };
     const matched = scored.filter((s) => s.matched);
+    // 제목 검색으로 찾은 Crossref 기록에는 권호 발행일(journal-issue)이 없다. 맞은 기록의 DOI로 한 번 더 조회해 채운다
+    // (온라인 게재일과 권호 연도가 다른 논문을 위원은 권호 연도로 판정한다)
+    if (!validDoi(q.doi)) {
+      for (const m of matched) {
+        const r = m.record;
+        if (r.source !== 'crossref' || !validDoi(r.doi) || r.issueDate || r.printDate) continue;
+        if (signal?.aborted) break;
+        const res = await this.crossref({ ...q, doi: r.doi }, signal, opts);
+        const full = res.records.find((x) => x.doi === r.doi);
+        if (full) {
+          r.issueDate = full.issueDate;
+          r.printDate = full.printDate;
+          if (!r.publicationStatus) r.publicationStatus = full.publicationStatus;
+        }
+        const ttl = this.ttlFor('formal');
+        if (res.cache === 'fresh' && res.status === 'ok' && res.cacheKey && ttl !== null) await this.cache.set(res.cacheKey, { kind: 'formal', records: res.records } satisfies CachedValue, ttl);
+      }
+    }
     for (const res of sources) await this.store(res, matched);
     const best = [...scored].sort((a, b) => b.similarity - a.similarity)[0];
     const doiTitleMismatch = validDoi(q.doi) && scored.some((s) => s.record.doi === normDoi(q.doi) && !s.matched);

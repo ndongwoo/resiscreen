@@ -115,8 +115,22 @@ function exceptionCells(): Map<string, string> {
   return m;
 }
 
-/** 수정 셀을 덮는 결과: 같은 셀(직접), 결과 detail이 가리키는 셀(연결), 같은 시트·같은 행(행) */
-function coverage(ch: Change, findings: Finding[]): { how: string; rules: string[] } {
+/** 수술 시트의 건수 칸: 총 건수 칸(surgery_sheets.total)이거나 4행 머리글이 '월별개수·월별합계'인 열 */
+function isCountCell(ch: Change, before: Workbook): boolean {
+  const s = rules.surgery_sheets.find((x) => x.sheet === ch.sheet);
+  if (!s) return false;
+  if (ch.cell === s.total) return true;
+  const col = ch.cell.replace(/\d+$/, '');
+  const head = before.sheetByName.get(ch.sheet)?.cells.get(`${col}4`)?.value;
+  return typeof head === 'string' && /월별/.test(head);
+}
+
+/**
+ * 수정 셀을 덮는 결과: 같은 셀(직접), 결과 detail이 가리키는 셀(연결), 같은 시트·같은 행(행, 묶음 결과의 행 목록 포함).
+ * 셋 다 아니면, 수술 시트의 건수 칸(총 건수·월별 건수)이 바뀌었고 그 시트에 A-6 규칙의 WARNING·ERROR가 있을 때
+ * '시트(건수 칸)'로 따로 센다. 위원은 수술 행을 지우지 않고 건수 칸만 고치므로, 행에 뜬 경고는 같은 행으로 잡히지 않는다.
+ */
+function coverage(ch: Change, findings: Finding[], before: Workbook): { how: string; rules: string[] } {
   const direct = findings.filter((f) => f.sheet === ch.sheet && f.cell === ch.cell);
   if (direct.length) return { how: '직접', rules: [...new Set(direct.map((f) => f.ruleId))] };
   const linked = findings.filter((f) => {
@@ -129,8 +143,17 @@ function coverage(ch: Change, findings: Finding[]): { how: string; rules: string
   });
   if (linked.length) return { how: '연결', rules: [...new Set(linked.map((f) => f.ruleId))] };
   const row = parseCoord(ch.cell).row;
-  const sameRow = findings.filter((f) => f.sheet === ch.sheet && (f.row === row || (f.cell && parseCoord(f.cell.split(':')[0]!).row === row && ch.sheet !== '전체')));
+  const collapsedRows = (f: Finding) => (Array.isArray(f.detail?.['rows']) ? (f.detail!['rows'] as number[]) : []);
+  const sameRow = findings.filter(
+    (f) =>
+      f.sheet === ch.sheet &&
+      (f.row === row || (ch.sheet !== '전체' && ((f.cell && parseCoord(f.cell.split(':')[0]!).row === row) || collapsedRows(f).includes(row)))),
+  );
   if (sameRow.length) return { how: '같은 행', rules: [...new Set(sameRow.map((f) => f.ruleId))] };
+  if (isCountCell(ch, before)) {
+    const sheetLevel = findings.filter((f) => f.sheet === ch.sheet && f.level !== 'INFO' && f.ruleId.startsWith('A-6-'));
+    if (sheetLevel.length) return { how: '시트(건수 칸)', rules: [...new Set(sheetLevel.map((f) => f.ruleId))] };
+  }
   return { how: '못 덮음', rules: [] };
 }
 
@@ -151,7 +174,8 @@ log('> **주의: 표본 내 평가입니다.** B-2-3-KIND·B-2-3-DUP 규칙은 �
 log('');
 let total = 0;
 let covered = 0;
-const perHospital: Record<string, { total: number; covered: number }> = {};
+let sheetCovered = 0;
+const perHospital: Record<string, { total: number; covered: number; sheet: number }> = {};
 const rows: string[] = [];
 const kindCount: Record<string, Record<Kind, number>> = {};
 for (const p of PAIRS) {
@@ -166,12 +190,15 @@ for (const p of PAIRS) {
   const changes = diff(before, after);
   kindCount[p.hospital] = { correction: 0, reviewer_note: 0, cascade: 0, empty_row_formula: 0 };
   for (const ch of changes) kindCount[p.hospital]![ch.kind]++;
-  const ph = (perHospital[p.hospital] = { total: 0, covered: 0 });
+  const ph = (perHospital[p.hospital] = { total: 0, covered: 0, sheet: 0 });
   for (const ch of changes.filter((c) => c.kind === 'correction')) {
     total++;
     ph.total++;
-    const cov = coverage(ch, report.findings);
-    if (cov.how !== '못 덮음') {
+    const cov = coverage(ch, report.findings, before);
+    if (cov.how === '시트(건수 칸)') {
+      sheetCovered++;
+      ph.sheet++;
+    } else if (cov.how !== '못 덮음') {
       covered++;
       ph.covered++;
     }
@@ -193,14 +220,18 @@ rows.forEach((r) => log(r));
 log('');
 const pct = (c: number, t: number) => `${c}/${t}${t ? ` = ${((c / t) * 100).toFixed(0)}%` : ''}`;
 const sum = (pred: (h: string) => boolean) =>
-  Object.entries(perHospital).filter(([h]) => pred(h)).reduce((a, [, v]) => ({ c: a.c + v.covered, t: a.t + v.total }), { c: 0, t: 0 });
-const ins = sum((h) => IN_SAMPLE.has(h));
-const outs = sum((h) => !IN_SAMPLE.has(h));
-log(`재현율(직접·연결·같은 행 포함): ${pct(covered, total)}`);
-if (ins.t && outs.t) {
-  log(`- 표본 내(B~E, 규칙을 만들 때 본 병원): ${pct(ins.c, ins.t)}`);
-  log(`- 새 표본(규칙 고정 후 처음 본 병원): ${pct(outs.c, outs.t)}`);
-}
+  Object.entries(perHospital).filter(([h]) => pred(h)).reduce((a, [, v]) => ({ c: a.c + v.covered, s: a.s + v.sheet, t: a.t + v.total }), { c: 0, s: 0, t: 0 });
+const line = (label: string, x: { c: number; s: number; t: number }) =>
+  log(`${label}: 칸·행 ${pct(x.c, x.t)} / 시트(건수 칸)까지 ${pct(x.c + x.s, x.t)}`);
+line('재현율', { c: covered, s: sheetCovered, t: total });
+const groups: [string, (h: string) => boolean][] = [
+  ['- 표본 내(B~E, 규칙을 만들 때 본 병원)', (h) => IN_SAMPLE.has(h)],
+  ['- 새 표본(B~E 밖)', (h) => !IN_SAMPLE.has(h)],
+  ['- 새 표본에서 G 제외(G는 평가전이 거의 빈 파일)', (h) => !IN_SAMPLE.has(h) && h !== 'G'],
+];
+if (Object.keys(perHospital).some((h) => !IN_SAMPLE.has(h))) for (const [label, pred] of groups) line(label, sum(pred));
+log('');
+log('칸·행: 같은 셀, 결과가 가리키는 셀, 같은 행(묶음 결과의 행 목록 포함). 시트(건수 칸): 수술 시트의 총 건수·월별 건수 칸이 바뀌었고 그 시트에 A-6 규칙 WARNING·ERROR가 있음.');
 
 const mdIdx = process.argv.indexOf('--md');
 if (mdIdx > 0 && process.argv[mdIdx + 1]) writeFileSync(process.argv[mdIdx + 1]!, lines.join('\n') + '\n');

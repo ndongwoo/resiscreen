@@ -12,7 +12,7 @@ import { colToIndex, indexToCol } from '../xlsx/refs.ts';
 import { formalDate, hasFormalEvidence, norm, normDoi, pageCount, validDoi } from '../biblio/match.ts';
 import type { BiblioClient, LookupResult } from '../biblio/client.ts';
 import type { BiblioRecord } from '../biblio/types.ts';
-import { JournalIndex, type JournalLists } from '../journals.ts';
+import { JournalIndex, normIssn, scieStatus, type JournalLists } from '../journals.ts';
 
 export interface PapersConfig {
   sheet: string;
@@ -254,7 +254,11 @@ export async function runPaperStage(ctx: Context, opts: PaperStageOptions): Prom
     if (matched.length) {
       const detail = { records: matched.map(summarize) };
       if (!matched.some(hasFormalEvidence)) emit('epub', { sheet: c.sheet, cell: at(p), row: p.row, detail });
-      const formals = matched.map((r) => formalDate(r).date).filter(Boolean);
+      // 권호(인쇄·권호 발행일)가 확인되면 그 연도로만 판단한다. 온라인 게재일은 권호 날짜가 없을 때만 쓴다
+      // (위원 판정: 온라인 2025년·권호 2026년 논문은 2026년 실적으로 보아 0점, 익명화 K·O·U병원 2026-12-04)
+      const fds = matched.map(formalDate).filter((f) => f.date);
+      const issueLevel = fds.filter((f) => f.kind === '인쇄일' || f.kind === '권호 발행일');
+      const formals = (issueLevel.length ? issueLevel : fds).map((f) => f.date);
       const py = ctx.rules.reference.paper_year;
       if (formals.length && !formals.some((d) => Number(d.slice(0, 4)) === py))
         emit('formal_year', { sheet: c.sheet, cell: `${c.columns['published']}${p.row}`, row: p.row, message: `${rules.get('formal_year')?.message ?? ''} (정식 출판일 ${formals.join(', ')}, 기준 ${py}년)`, detail });
@@ -300,14 +304,18 @@ export async function runPaperStage(ctx: Context, opts: PaperStageOptions): Prom
     }
     if (scie && (claims['scie'] ?? []).includes(p.claim)) {
       const hit = scie.find(issns, names);
-      const tokens = (hit?.entry.status ?? '').toUpperCase().split(/[^A-Z]+/);
-      const esciOnly = tokens.includes('ESCI') && !tokens.some((t) => t === 'SCIE' || t === 'SCI');
-      if (!hit || esciOnly)
+      const st = hit ? scieStatus(hit.entry) : 'not_listed';
+      if (st !== 'listed')
         emit('scie', {
           sheet: c.sheet,
           cell: `${c.columns['journal']}${p.row}`,
           row: p.row,
-          detail: { esci_only: Boolean(esciOnly), searched_by: issns.length ? 'issn+name' : 'name', list: opts.journals.scie?.source },
+          detail: {
+            esci_only: st === 'esci',
+            ...(hit ? { list_status: hit.entry.status ?? '' } : {}),
+            searched_by: issns.length ? 'issn+name' : 'name',
+            list: opts.journals.scie?.source,
+          },
         });
     }
     res.papers.push({
@@ -320,6 +328,7 @@ export async function runPaperStage(ctx: Context, opts: PaperStageOptions): Prom
         (look?.sources ?? []).map((s) => [s.source, { status: s.status, ...(s.error ? { error: s.error } : {}), cache: s.cache ?? 'fresh', ...(s.fetchedAt ? { fetchedAt: s.fetchedAt } : {}) }]),
       ),
       similarity: look?.best?.similarity,
+      ...(matched.length ? { issn: [...new Set(issns.map(normIssn).filter(Boolean))], matched_journal: matched[0]!.journal } : {}),
       rules: [...new Set(res.findings.slice(before).map((f) => f.ruleId))],
     });
   }

@@ -59,6 +59,9 @@ export interface PaperResult {
   /** 출처별 결과: 상태(ok·not_found·error), 캐시 적중 여부와 원래 조회일 */
   sources: Record<string, PaperSource>;
   similarity?: number;
+  /** 서지 조회로 확인한 저널 ISSN(정규화, 하이픈 없음)과 서지의 저널명. 일치한 경우에만 */
+  issn?: string[];
+  matched_journal?: string;
   /** 이 논문 행에 나온 규칙 ID */
   rules: string[];
 }

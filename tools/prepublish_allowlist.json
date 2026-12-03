@@ -167,6 +167,102 @@
     {
       "text": "함**",
       "reason": "성 한 글자 뒤를 별표로 가린 이름 형식(문서의 예시·설명). 사람을 식별하지 않음"
+    },
+    {
+      "text": "Epidermal inclusion cyst",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Ex. & Bx.",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Excisional biopsy",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Excision & biopsy",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Excision of neck mass",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Excision of tongue mass",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Fibroepithelial polyp",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Lipoma, neck",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "LMS biopsy",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Lymphadenopathy",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Mass, neck",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "papillary thyroid carcinoma",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Papillary thyroid carcinoma",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Reactive hyperplasia",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Sialolithiasis",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Thyroid cancer",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Tongue mass",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "Warthin tumor",
+      "reason": "일반 의학 용어(진단·수술·병리명). A-6-EXCL-01 시험의 가상 수술 행에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "hemangioma",
+      "reason": "일반 의학 용어(병명·해부 부위). A-6-EXCL-01 규칙 패턴에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "leukoplakia",
+      "reason": "일반 의학 용어(병명·해부 부위). A-6-EXCL-01 규칙 패턴에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "lymphangioma",
+      "reason": "일반 의학 용어(병명·해부 부위). A-6-EXCL-01 규칙 패턴에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "lymphoma",
+      "reason": "일반 의학 용어(병명·해부 부위). A-6-EXCL-01 규칙 패턴에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "sublingual",
+      "reason": "일반 의학 용어(병명·해부 부위). A-6-EXCL-01 규칙 패턴에 쓰임. 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "submandibular",
+      "reason": "일반 의학 용어(병명·해부 부위). A-6-EXCL-01 규칙 패턴에 쓰임. 사람·병원을 식별하지 않음"
     }
   ],
   "email_domains": [

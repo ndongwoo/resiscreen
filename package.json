@@ -22,6 +22,7 @@
     "check:fixtures": "npm run build:node && node dist-node/tools/check_fixture_paths.js",
     "make:synthetic": "npm run build:node && node dist-node/tools/make_synthetic.js",
     "eval:recall": "npm run build:node && node dist-node/tools/eval_recall.js",
+    "scie:worksheet": "npm run build:node && node dist-node/tools/scie_worksheet.js",
     "bench:read": "npm run build:node && node dist-node/tools/bench_read.js",
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "gen:docs": "npm run build:node && node dist-node/tools/item_coverage.js && node dist-node/tools/rules_doc.js",

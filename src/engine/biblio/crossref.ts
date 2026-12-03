@@ -31,7 +31,8 @@ export function crossrefRecord(m: any): BiblioRecord {
   r.articleNumber = String(m['article-number'] ?? '');
   r.onlineDate = dateParts(m['published-online']);
   r.printDate = dateParts(m['published-print']);
-  r.issueDate = dateParts(m['journal-issue']?.['published-print']);
+  // 권호 발행일: 인쇄본 권호 날짜, 없으면 온라인 전용 학술지의 권호 날짜(DOI 경로에서만 옴)
+  r.issueDate = dateParts(m['journal-issue']?.['published-print']) || dateParts(m['journal-issue']?.['published-online']);
   r.publishedDate = dateParts(m.published ?? m.issued);
   r.authorCount = Array.isArray(m.author) ? m.author.length : 0;
   return r;

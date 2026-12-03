@@ -45,9 +45,24 @@ npm run check -- 병원1.xlsx 병원2.xlsx --out 결과폴더
 
 - `--no-biblio`: 외부 서지 조회를 하지 않습니다(오프라인). 논문 서지 검사는 건너뛰고 나머지 검사는 모두 합니다.
 - `--scie <파일>`: 학회에서 받은 SCIE 목록(엑셀 또는 CSV)으로 SCI/SCIE 기재 논문의 등재 여부를 확인합니다. 이 파일은 저장소에 넣지 마세요(Clarivate 라이선스).
+  학회 목록이 없으면 아래 '직접 확인한 SCIE 목록'으로 만든 파일을 넣어도 됩니다. 목록에 '구분' 칸이 있으면 SCIE·SCI(또는 Science Citation Index)라고 적힌 저널만 등재로 보고, ESCI만·미등재·빈칸(확인 전)은 확인 필요로 표시합니다.
 - `--cache <파일>`: 서지 조회 캐시 위치(기본 `~/.cache/resiscreen/biblio.json`, 30일). 공개 서지 정보만 저장합니다.
 - `--mailto <이메일>`: Crossref에 보낼 연락처. 없으면 `biblio.mailto`를 씁니다.
 - 외부 조회는 초당 2건 이하로 보냅니다. 논문 20편이면 첫 실행에 30초 남짓 걸리고, 다시 실행하면 캐시로 바로 끝납니다. 한 파일이라도 ERROR가 있으면 종료 코드는 1입니다. 컴파일된 뒤에는 `node dist-node/src/cli/index.js check <파일들> --out <폴더>`로 바로 실행해도 됩니다.
+
+### 직접 확인한 SCIE 목록
+
+학회 SCIE 목록을 받을 수 없을 때, 취합한 조사서에서 SCI/SCIE로 적힌 저널만 모아 사람이 확인합니다.
+
+```bash
+npm run scie:worksheet -- 조사서폴더 --out docs/private/SCIE_확인목록.xlsx
+```
+
+- 저널 종류가 SCI/SCIE인 논문의 저널을 서지 조회로 받은 ISSN·이름으로 합쳐 한 줄씩 적습니다(병원·저자·제목은 넣지 않음). 서지 조회 없이 하려면 `--no-biblio`(이름으로만 합침).
+- 확인자는 각 행의 'MJL 열기'로 Clarivate Master Journal List를 열어 '구분'(SCIE·SCI·ESCI만·미등재·못 찾음), 확인일, 확인자를 채웁니다. 방법은 파일의 '안내' 시트에 있습니다.
+- 확인을 마친 파일을 `--scie`(웹에서는 SCIE 목록 불러오기)로 넣습니다.
+- 다음 해에는 `--previous <지난 확인목록.xlsx>`를 주면 이미 판정한 저널은 빼고 새 저널만 적습니다. 두 파일을 합쳐 쓰려면 지난 목록 아래에 새 행을 붙여 넣습니다.
+- 확인 목록은 MJL에서 옮긴 정보이므로 저장소에 넣지 않습니다(`docs/private`는 Git에서 제외).
 
 ## 개발자용 명령
 
