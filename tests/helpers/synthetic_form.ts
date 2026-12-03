@@ -104,7 +104,7 @@ export function syntheticForm(rawRules: RuleSet, rawFormulas: FormFormulas, opts
   // 수술 시트
   const n = opts.surgeryRows ?? 80;
   const totals: Record<string, number> = {};
-  for (const s of rules.surgery_sheets) {
+  for (const [k, s] of rules.surgery_sheets.entries()) {
     const ws = sh(s.sheet);
     ws['C4'] = s.date_col ? 'PSG 시행일 (O월 O일)' : '수술날짜  (O월 O일)';
     ws['D4'] = '이름 (홍*동)';
@@ -112,7 +112,8 @@ export function syntheticForm(rawRules: RuleSet, rawFormulas: FormFormulas, opts
     for (let i = 0; i < n; i++) {
       const r = 5 + i;
       ws[`C${r}`] = `${(i % 12) + 1}월 ${(i % 27) + 1}일`;
-      ws[`D${r}`] = FAKE_NAMES[i % FAKE_NAMES.length]!;
+      // 시트마다 이름 순서를 밀어 시트 간 같은 이름·날짜(중복 산정 후보)가 생기지 않게 한다
+      ws[`D${r}`] = FAKE_NAMES[(i + k) % FAKE_NAMES.length]!;
       ws[`E${r}`] = s.sheet.startsWith('k') ? `${(i % 12) + 1}월 28일` : '진단명';
       ws[`F${r}`] = '수술명';
       if (s.side_sum_col) {

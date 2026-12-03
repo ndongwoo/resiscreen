@@ -44,7 +44,7 @@ describe('합성 완성본', () => {
     const r = await run();
     expect(r.supported).toBe(true);
     expect(r.findings.filter((f) => f.level !== 'INFO')).toEqual([]);
-    expect(new Set(r.findings.map((f) => f.ruleId))).toEqual(new Set(['A-6-DATE-LIMIT', 'A-6-DUP-01', 'P-PERIOD-LIMIT', 'P-BIB-OFF', 'P-JOUR-SCIE-SKIP']));
+    expect(new Set(r.findings.map((f) => f.ruleId))).toEqual(new Set(['A-6-DATE-LIMIT', 'P-PERIOD-LIMIT', 'P-BIB-OFF', 'P-JOUR-SCIE-SKIP']));
   });
 });
 
@@ -194,6 +194,38 @@ describe('evidence', () => {
     const r = await run({ patch: { 'b ESS': { K4: '등록번호', K5: 'X001' }, 'e 비중격': { K4: '등록번호', K7: 'X001' } } });
     const f = by(r.findings, 'A-6-DUP-01');
     expect(f.some((x) => x.level === 'WARNING' && x.sheet === 'e 비중격' && x.cell === 'K7')).toBe(true);
+  });
+  it('식별 칸이 없으면 가린 이름·날짜가 같은 행을 ESS↔비중격 중복 후보로 WARNING(이름은 결과에 없음)', async () => {
+    const r = await run({ patch: { 'b ESS': { C9: '3월 4일', D9: '홍*동' }, 'e 비중격': { C20: '3월 4일', D20: '홍*동' } } });
+    const f = by(r.findings, 'A-6-DUP-01');
+    expect(f.map((x) => [x.level, x.sheet, x.cell])).toEqual([['WARNING', 'e 비중격', 'D20']]);
+    expect(f[0]!.message).toContain('9행');
+    expect(JSON.stringify(f)).not.toContain('홍*동');
+  });
+  it('A-6-DUP-02(꺼 둠): 켜면 같은 시트에서 이름·날짜가 같은 두 번째 행만, 산정기준이 없는 시트는 보지 않음', async () => {
+    const opts: SyntheticOptions = {
+      patch: { 'l LMS': { C30: '5월 1일', D30: '홍*동', C31: '5월 1일', D31: '홍*동' }, 'c 두경부악성': { C30: '5월 1일', D30: '홍*동', C31: '5월 1일', D31: '홍*동' } },
+    };
+    expect(by((await run(opts)).findings, 'A-6-DUP-02')).toEqual([]);
+    const on = { ...rules, rules: rules.rules.map((x) => (x.id === 'A-6-DUP-02' ? { ...x, enabled: true } : x)) };
+    const r = await checkWorkbook({ bytes: await buildXlsx(syntheticForm(rules, formulas, opts)), fileName: 'x.xlsx', rules: on, formulas });
+    expect(by(r.findings, 'A-6-DUP-02').map((x) => [x.sheet, x.cell])).toEqual([['l LMS', 'D31']]);
+  });
+  it('서식 3행 제외 단어 → A-6-EXCL-01 WARNING, unless 단어가 있으면 경고하지 않음', async () => {
+    const r = await run({
+      patch: {
+        'i 두경부양성': { E10: 'Ranula', F10: 'Excision', E11: 'Pleomorphic adenoma', F11: 'Superficial parotidectomy', E12: "Warthin's tumor", F12: 'Parotidectomy' },
+        'b ESS': { E10: 'Nasal polyp', F10: 'Polypectomy', E11: 'CRS c NP', F11: 'Middle meatal antrostomy, polypectomy' },
+        'h 갑상선': { E10: 'Parathyroid adenoma', F10: 'Parathyroidectomy' },
+      },
+    });
+    const f = by(r.findings, 'A-6-EXCL-01');
+    expect(f.map((x) => [x.sheet, x.row, x.detail?.['keyword']])).toEqual([
+      ['b ESS', 10, 'polypectomy'],
+      ['h 갑상선', 10, 'parathyroid'],
+      ['i 두경부양성', 10, 'ranula'],
+    ]);
+    expect(f.every((x) => x.level === 'WARNING')).toBe(true);
   });
   it('A-6 확인서 첨부 없음 → WARNING', async () => {
     const spec = syntheticForm(rules, formulas);

@@ -187,7 +187,8 @@ function detailSheets(r: Rule): string[] {
   if (t.pairs_from_surgery_sheets)
     return [SURGERY, ...new Set((t.pairs as { sheet_total: string }[]).map((p) => p.sheet_total.replace(/^'?([^'!]+)'?!.*$/, '$1')))];
   if (t.sheet && t.sheet !== '전체') return [t.sheet];
-  if (t.sheets) return (t.sheets as string[]).filter((x) => x !== '전체');
+  // sheets는 시트 이름 목록이거나, 시트별 설정({ sheet, ... }) 목록이다(A-6-DUP-02, A-6-EXCL-01)
+  if (t.sheets) return [...new Set((t.sheets as (string | { sheet: string })[]).map((x) => (typeof x === 'string' ? x : x.sheet)))].filter((x) => x !== '전체');
   return [];
 }
 function columnsOf(r: Rule, sheet: string): string {
@@ -197,6 +198,11 @@ function columnsOf(r: Rule, sheet: string): string {
   const label = (k: string, name: string) => (k === 'name_col' && sheet === 'B-2-3' ? '행사명' : k === 'count_col' && sheet === SURGERY ? '행 수를 세는 칸' : name);
   for (const [k, name] of Object.entries(COL_NAME)) if (typeof t[k] === 'string') parts.push(`${t[k]}(${label(k, name)})`);
   if (Array.isArray(t.cols)) parts.push(`${t.cols.join('·')}(필수)`);
+  if (Array.isArray(t.sheets)) {
+    const own = (t.sheets as { sheet?: string; cols?: string[] }[]).filter((x) => typeof x === 'object' && x.sheet === sheet && Array.isArray(x.cols));
+    const cols = [...new Set(own.flatMap((x) => x.cols!))];
+    if (cols.length) parts.push(`${cols.join('·')}(제외 단어를 찾는 칸)`);
+  }
   if (Array.isArray(t.any_of)) parts.push(`${t.any_of.join('·')} 중 하나`);
   if (typeof t.total === 'string' && sheet !== SURGERY) parts.push(`${t.total}(총계)`);
   if (t.signature) return '서명 칸(form.signature): 표지 B4, 전체 H4 등';

@@ -1,15 +1,17 @@
 /**
  * 재현율 평가: 평가 전 파일의 점검 결과가 평가 후 파일에서 실제로 수정된 셀을 얼마나 덮는지.
- *   node dist-node/tools/eval_recall.js [--md 출력.md]
- * tests/fixtures/private/ 의 B~E 쌍만 쓴다. F 쌍은 평가 전·후 관계를 확인하지 못해 제외(M1 보고서 5절).
+ *   node dist-node/tools/eval_recall.js [--hospitals B,C,D,E | all] [--md 출력.md]
+ * 기본은 tests/fixtures/private/ 의 B~E 쌍. `--hospitals all`은 평가 전·후 파일이 모두 있는 병원 전부(A·F 제외).
+ * F 쌍은 평가 전·후 관계를 확인하지 못해 제외(M1 보고서 5절). B~E는 규칙을 만들 때 본 표본이라 따로 집계한다.
  *
  * 분모(입력 셀 수정)에서 빼는 것:
- *  - 심사자 기록 칸: '전체' GP·GQ열(9행 이후), '논문' W열(심사위원 심사의견)
+ *  - 심사자 기록 칸: '전체' GP·GQ열(9행 이후)과 10행 이후(1차·2차 서류심사, 서류 최종),
+ *    '논문' W열 이후(심사위원 심사의견, 심사용 지도전문의·전공의 명단)
  *  - 연쇄 변화: 전·후 모두 수식인 셀의 값만 바뀐 경우(다른 칸 수정의 결과)
  *  - 빈 행 수식 재입력: '논문'에서 제목(B열)이 없는 행의 수식 복원
  * 결과에는 셀 값(이름 등)을 넣지 않는다. 셀 주소와 분류만 쓴다.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadWorkbook, type Cell, type Workbook } from '../src/engine/xlsx/workbook.ts';
 import { checkWorkbook, type Finding } from '../src/engine/index.ts';
@@ -35,7 +37,19 @@ const journals: JournalLists = {
   kci: applyAliases(JSON.parse(readFileSync(join(root, 'data/journals/kci.json'), 'utf8')), JSON.parse(readFileSync(join(root, 'data/journals/kci_aliases.json'), 'utf8')).aliases),
   related: JSON.parse(readFileSync(join(root, 'data/journals/kci_related.json'), 'utf8')),
 };
-const PAIRS = ['B', 'C', 'D', 'E'].map((h) => ({
+const IN_SAMPLE = new Set(['B', 'C', 'D', 'E']);
+const hIdx = process.argv.indexOf('--hospitals');
+const hArg = hIdx > 0 ? process.argv[hIdx + 1] ?? '' : '';
+const HOSPITALS =
+  hArg === 'all'
+    ? readdirSync(dir)
+        .map((f) => /^([A-Z])병원_2026_수련실태조사_익명화_평가전\.xlsx$/.exec(f)?.[1])
+        .filter((h): h is string => !!h && h !== 'A' && h !== 'F')
+        .sort()
+    : hArg
+      ? hArg.split(',').map((h) => h.trim()).filter(Boolean)
+      : [...IN_SAMPLE];
+const PAIRS = HOSPITALS.map((h) => ({
   hospital: h,
   before: join(dir, `${h}병원_2026_수련실태조사_익명화_평가전.xlsx`),
   after: join(dir, `${h}병원_2026_수련실태조사_익명화.xlsx`),
@@ -55,7 +69,8 @@ const same = (a?: Cell, b?: Cell) => (a?.value ?? null) === (b?.value ?? null) &
 function classify(sheet: string, ref: string, a: Cell | undefined, b: Cell | undefined, after: Workbook): Kind {
   const { col, row } = parseCoord(ref);
   if (sheet === '전체' && row >= 9 && (col === 198 || col === 199)) return 'reviewer_note'; // GP, GQ
-  if (sheet === '논문' && col === 23) return 'reviewer_note'; // W
+  if (sheet === '전체' && row >= 10) return 'reviewer_note'; // 10~12행: 1차·2차 서류심사, 서류 최종
+  if (sheet === '논문' && col >= 23) return 'reviewer_note'; // W 심사의견, X~ 심사용 지도전문의·전공의 명단
   if (sheet === '논문' && row >= 4) {
     const title = after.sheetByName.get('논문')?.cells.get(`B${row}`);
     if (!title || title.value === null || String(title.value).trim() === '') return 'empty_row_formula';
@@ -93,8 +108,10 @@ function diff(before: Workbook, after: Workbook): Change[] {
 function exceptionCells(): Map<string, string> {
   const m = new Map<string, string>();
   for (const r of rules.rules)
-    for (const e of r.exceptions ?? []) for (const c of expandAll(e.cells)) m.set(`전체!${c}`, `${r.id} 예외(${e.basis_kind})`);
-  for (const r of rules.rules) if (!r.enabled && r.target['sheet'] === '전체') for (const c of [...expandAll(r.target['ranges'] ?? []), ...(r.target['cells'] ?? [])]) m.set(`전체!${c}`, `${r.id} 비활성`);
+    for (const e of r.exceptions ?? []) for (const c of expandAll(e.cells.filter((x) => !x.includes('{')))) m.set(`전체!${c}`, `${r.id} 예외(${e.basis_kind})`);
+  // 항목 코드로 열을 찾는 범위({코드|머리글}7 등)는 셀 주소로 펼칠 수 없으므로 건너뛴다
+  const plain = (xs: string[]) => xs.filter((x) => !x.includes('{'));
+  for (const r of rules.rules) if (!r.enabled && r.target['sheet'] === '전체') for (const c of [...expandAll(plain(r.target['ranges'] ?? [])), ...plain(r.target['cells'] ?? [])]) m.set(`전체!${c}`, `${r.id} 비활성`);
   return m;
 }
 
@@ -124,7 +141,7 @@ const log = (s = '') => {
 };
 
 const exc = exceptionCells();
-log('# 재현율 평가 (B~E 평가 전·후 쌍)');
+log(`# 재현율 평가 (${HOSPITALS.join('·')} 평가 전·후 쌍)`);
 log('');
 log(biblio ? '외부 서지 조회 포함(캐시 우선). SCIE 목록은 불러오지 않음.' : '외부 서지 조회 없이 평가(KCI·유관학회지 목록은 사용).');
 log('');
@@ -134,6 +151,7 @@ log('> **주의: 표본 내 평가입니다.** B-2-3-KIND·B-2-3-DUP 규칙은 �
 log('');
 let total = 0;
 let covered = 0;
+const perHospital: Record<string, { total: number; covered: number }> = {};
 const rows: string[] = [];
 const kindCount: Record<string, Record<Kind, number>> = {};
 for (const p of PAIRS) {
@@ -148,10 +166,15 @@ for (const p of PAIRS) {
   const changes = diff(before, after);
   kindCount[p.hospital] = { correction: 0, reviewer_note: 0, cascade: 0, empty_row_formula: 0 };
   for (const ch of changes) kindCount[p.hospital]![ch.kind]++;
+  const ph = (perHospital[p.hospital] = { total: 0, covered: 0 });
   for (const ch of changes.filter((c) => c.kind === 'correction')) {
     total++;
+    ph.total++;
     const cov = coverage(ch, report.findings);
-    if (cov.how !== '못 덮음') covered++;
+    if (cov.how !== '못 덮음') {
+      covered++;
+      ph.covered++;
+    }
     const ex = exc.get(`${ch.sheet}!${ch.cell}`) ?? '';
     rows.push(`| ${p.hospital} | ${ch.sheet} | ${ch.cell} | ${ch.change} | ${cov.how} | ${cov.rules.join(', ') || '-'} | ${ex || '-'} |`);
   }
@@ -168,7 +191,16 @@ log('| 병원 | 시트 | 셀 | 수정 종류 | 덮음 | 규칙 | 예외 때문�
 log('|---|---|---|---|---|---|---|');
 rows.forEach((r) => log(r));
 log('');
-log(`재현율(직접·연결·같은 행 포함): ${covered}/${total}${total ? ` = ${((covered / total) * 100).toFixed(0)}%` : ''}`);
+const pct = (c: number, t: number) => `${c}/${t}${t ? ` = ${((c / t) * 100).toFixed(0)}%` : ''}`;
+const sum = (pred: (h: string) => boolean) =>
+  Object.entries(perHospital).filter(([h]) => pred(h)).reduce((a, [, v]) => ({ c: a.c + v.covered, t: a.t + v.total }), { c: 0, t: 0 });
+const ins = sum((h) => IN_SAMPLE.has(h));
+const outs = sum((h) => !IN_SAMPLE.has(h));
+log(`재현율(직접·연결·같은 행 포함): ${pct(covered, total)}`);
+if (ins.t && outs.t) {
+  log(`- 표본 내(B~E, 규칙을 만들 때 본 병원): ${pct(ins.c, ins.t)}`);
+  log(`- 새 표본(규칙 고정 후 처음 본 병원): ${pct(outs.c, outs.t)}`);
+}
 
 const mdIdx = process.argv.indexOf('--md');
 if (mdIdx > 0 && process.argv[mdIdx + 1]) writeFileSync(process.argv[mdIdx + 1]!, lines.join('\n') + '\n');

@@ -653,10 +653,142 @@
           ]
         ],
         "patient_id_header": "등록번호|환자번호|병록번호|환자ID|진료번호",
-        "header_row": 4
+        "header_row": 4,
+        "name_col": "D",
+        "date_col": "C"
       },
-      "message": "증빙 시트에 환자 식별 칸이 없어 같은 환자 중복(한쪽만 인정)을 자동으로 확인할 수 없습니다.",
-      "basis": "가이드라인 4.2) 부비동내시경수술-비중격성형술, 비중격성형술-외비성형술은 한 환자당 한쪽만 인정. FAQ e-1, e-6, g-1"
+      "message": "증빙 시트에 환자 식별 칸도, 이름·수술 날짜도 없어 같은 환자 중복(한쪽만 인정)을 자동으로 확인할 수 없습니다.",
+      "basis": "가이드라인 4.2) 부비동내시경수술-비중격성형술, 비중격성형술-외비성형술은 한 환자당 한쪽만 인정. FAQ e-1, e-6, g-1. 'e 비중격'·'g 외비성형술' 시트 A3 산정기준: 동시에 시행한 비중격 성형술은 양쪽 수술 중복산정 불인정(한쪽만 넣어야 함). 환자 식별 열이 없으면 가린 이름(D열)과 수술 날짜(C열)가 모두 같은 행을 찾는다(익명화 J병원 평가표: 불인정 24행 모두 일치, 2026-12-04 확인)."
+    },
+    {
+      "id": "A-6-DUP-02",
+      "type": "evidence",
+      "level": "WARNING",
+      "enabled": false,
+      "target": {
+        "check": "same_sheet_duplicate",
+        "first_row": 5,
+        "name_col": "D",
+        "date_col": "C",
+        "sheets": [
+          {
+            "sheet": "a 고실",
+            "label": "고실성형술"
+          },
+          {
+            "sheet": "d T&A",
+            "label": "편도·아데노이드"
+          },
+          {
+            "sheet": "f 환기관",
+            "label": "환기관삽입술"
+          },
+          {
+            "sheet": "g 외비성형술",
+            "label": "외비성형술"
+          },
+          {
+            "sheet": "l LMS",
+            "label": "후두미세수술"
+          }
+        ]
+      },
+      "message": "한 환자는 1건만 인정되니(양측·동시 수술 포함) 같은 환자라면 한 행으로 합치세요. 다른 환자라면 그대로 두세요.",
+      "basis": "각 시트 A3 산정기준. a 고실: 동일한 수술 날짜에 한 환자에서 고실성형술·유양동 삭개술·이소골성형술을 같이 한 환자는 1건. d T&A·g 외비성형술·l LMS: 한 환자는 1건만 인정. f 환기관: 동일한 날짜에 양측 한 환자는 1건만 인정. 이름이 가려져 있어 같은 날짜까지 같은 경우만 찾는다.",
+      "todo": "익명화 22개 병원 평가전 파일에서 87행이 걸렸으나 위원이 줄인 건수는 0이었다(같은 날 같은 가림 이름은 다른 환자일 수 있음). 근거가 생기기 전까지 끈다(2026-12-04)."
+    },
+    {
+      "id": "A-6-EXCL-01",
+      "type": "evidence",
+      "level": "WARNING",
+      "enabled": true,
+      "target": {
+        "check": "exclusion_keywords",
+        "first_row": 5,
+        "key_col": "D",
+        "sheets": [
+          {
+            "sheet": "a 고실",
+            "label": "고실성형술",
+            "cols": [
+              "E",
+              "F"
+            ],
+            "pattern": "\\bmyringoplasty\\b",
+            "unless": "tympanoplasty|mastoid|ossiculo|canal\\s*wall|\\bCW[UD]\\b",
+            "reason": "Myringoplasty는 제외됩니다."
+          },
+          {
+            "sheet": "b ESS",
+            "label": "부비동내시경수술",
+            "cols": [
+              "E",
+              "F",
+              "G"
+            ],
+            "pattern": "\\bpolypectomy\\b",
+            "unless": "antrostomy|ethmoid|sphenoid|frontal|maxill|sinusotomy|uncinectomy|caldwell|\\bF?ESS\\b|sinus\\s*surgery",
+            "reason": "단순 비용절제술은 제외됩니다."
+          },
+          {
+            "sheet": "c 두경부악성",
+            "label": "두경부악성종양",
+            "cols": [
+              "E",
+              "F"
+            ],
+            "pattern": "\\bthyroidectomy\\b|\\bthyroid\\s*(ca|cancer|carcinoma)\\b|\\bPTC\\b",
+            "unless": "laryngectomy|pharyngectomy|neck\\s*dissection|\\b(M?RND|SND|[MLC]ND|ACND|ND)\\b",
+            "reason": "갑상선 악성종양은 제외됩니다."
+          },
+          {
+            "sheet": "c 두경부악성",
+            "label": "두경부악성종양",
+            "cols": [
+              "E",
+              "F"
+            ],
+            "pattern": "\\b(biopsy|bx|LMS)\\b|laryngo\\s*micro|micro\\s*laryngo",
+            "unless": "laryngectomy|pharyngectomy|glossectomy|maxillectomy|mandibulectomy|neck\\s*dissection|parotidectomy",
+            "reason": "biopsy·LMS는 제외됩니다."
+          },
+          {
+            "sheet": "h 갑상선",
+            "label": "갑상선 적출술",
+            "cols": [
+              "E",
+              "F"
+            ],
+            "pattern": "parathyroid",
+            "unless": "\\bthyroidectomy\\b|\\blobectomy\\b",
+            "reason": "Parathyroidectomy는 갑상선 적출술에 넣을 수 없습니다."
+          },
+          {
+            "sheet": "i 두경부양성",
+            "label": "두경부양성종양",
+            "cols": [
+              "E",
+              "F",
+              "G"
+            ],
+            "pattern": "\\b(biopsy|bx|ranula|mucocele|papilloma|epiderm(al|oid)\\s*cyst)\\b|preauricular\\s*(fistula|sinus|pit|cyst)",
+            "reason": "LN biopsy·ranula·mucocele·preauricular fistula·epidermal cyst·papilloma 등은 제외됩니다."
+          },
+          {
+            "sheet": "j 청각재활",
+            "label": "청각재활",
+            "cols": [
+              "E",
+              "F"
+            ],
+            "pattern": "skull\\s*base|translabyrinth|middle\\s*cranial\\s*fossa|vestibular\\s*schwannoma|acoustic\\s*neuroma",
+            "reason": "두개저수술은 제외됩니다."
+          }
+        ]
+      },
+      "message": "서식 3행 제외 기준에 해당하면 빼고, 해당하지 않으면 그대로 두세요.",
+      "basis": "각 수술 시트 A3 포함·제외 기준(2026 서식). a: Myringoplasty 제외. b: 단순 비용절제술 제외. c: 갑상선 악성종양, biopsy, LMS, mass excision 제외. h: Parathyroidectomy 제외(FAQ). i: 전신마취 구강·두경부 종양만, LN excisional/incisional biopsy·단순 ranula/mucocele/preauricular fistula/epidermal cyst/papilloma·피부/피하/점막 국한 병변 제외. j: 두개저수술 제외. 단어만 보고 판단하므로 확인 권장(WARNING)이다.",
+      "todo": "익명화 G~Y 평가 전·후로 만든 규칙이다(표본 내). 피부·피하·점막 국한 병변, 전신마취 여부, c의 mass excision은 글자로 판별하기 어려워 넣지 않았다. 갑상선암이라도 경부 청소술(ND)을 함께 한 행은 위원들이 인정해 경고하지 않는다(익명화 B·E병원, 2026-12-04)."
     },
     {
       "id": "A-6-PATH-01",
@@ -1283,5 +1415,5 @@
       "kci_aliases": "data/journals/kci_aliases.json"
     }
   },
-  "rules_version": "2026.9.0"
+  "rules_version": "2026.10.0"
 }

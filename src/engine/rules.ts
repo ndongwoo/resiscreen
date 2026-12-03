@@ -171,6 +171,8 @@ function handlerFor(rule: Rule): Handler | null {
       return clinical.threshold;
     case 'evidence':
       if (t.check === 'name_masked') return clinical.nameMasked;
+      if (t.check === 'same_sheet_duplicate') return clinical.sameSheetDuplicates;
+      if (t.check === 'exclusion_keywords') return clinical.exclusionKeywords;
       if (t.check === 'event_kind') return activity.eventKind;
       if (t.check === 'event_duplicate') return activity.eventDuplicate;
       if (t.pairs) return clinical.samePatientPairs;
