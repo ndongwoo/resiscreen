@@ -123,6 +123,13 @@ describe('dtype', () => {
     const r = await run({ patch: { 전체: { EA6: 0.5 }, 논문: { S5: 0.5, S30: 1 } } });
     expect(by(r.findings, 'S-FORMULA-01').map((f) => `${f.sheet}!${f.cell}`).sort()).toEqual(['논문!S5', '전체!EA6']);
   });
+  it('같은 열 여러 행의 수식 훼손(10행 초과)은 1건으로 묶는다', async () => {
+    const cells = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`E${i + 4}`, 1]));
+    const f = by((await run({ papers: 12, patch: { 논문: cells } })).findings, 'S-FORMULA-01');
+    expect(f).toHaveLength(1);
+    expect(f[0]!.message).toContain('(12행: E4~E15)');
+    expect(f[0]!.detail?.['rows']).toHaveLength(12);
+  });
   it('엑셀 오류값 → WARNING', async () => {
     expect(by((await run(patch('전체', { EA6: { f: 'DZ6/Q6', v: '#DIV/0!', t: 'e' } }))).findings, 'S-EXCEL-ERR')).toHaveLength(1);
   });

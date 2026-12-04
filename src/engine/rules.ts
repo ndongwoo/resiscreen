@@ -188,25 +188,39 @@ function handlerFor(rule: Rule): Handler | null {
   }
 }
 
-/** 한 규칙이 한 시트에서 행 단위 결과를 이 수보다 많이 내면 1건으로 묶는다(결과 표가 묻히지 않게) */
+/**
+ * 한 규칙이 한 시트에서 행 단위 결과를 이 수보다 많이 내면 1건으로 묶는다(결과 표가 묻히지 않게).
+ * 행 번호가 없는 결과는 셀 주소로 묶는다: 같은 열의 여러 행(예: 논문 E4~E16 수식 훼손)만 묶고,
+ * 한 행의 여러 열(예: 전체 시트 7행의 항목들)은 서로 다른 항목이라 묶지 않는다.
+ */
 export const COLLAPSE_ROWS_OVER = 10;
 
 function collapseRows(list: Finding[]): Finding[] {
-  const bySheet = new Map<string, Finding[]>();
+  const groups = new Map<string, { f: Finding; row: number }[]>();
   for (const f of list) {
-    if (f.row === undefined) continue;
-    const arr = bySheet.get(f.sheet) ?? [];
-    arr.push(f);
-    bySheet.set(f.sheet, arr);
+    let key: string;
+    let row = f.row;
+    if (row !== undefined) key = `${f.sheet}|row`;
+    else {
+      const m = f.cell ? /^([A-Z]{1,3})(\d+)$/.exec(f.cell) : null;
+      if (!m) continue;
+      row = Number(m[2]);
+      key = `${f.sheet}|col:${m[1]}`;
+    }
+    const arr = groups.get(key) ?? [];
+    arr.push({ f, row });
+    groups.set(key, arr);
   }
   const drop = new Set<Finding>();
   const add: Finding[] = [];
-  for (const [, arr] of bySheet) {
+  for (const [key, arr] of groups) {
     if (arr.length <= COLLAPSE_ROWS_OVER) continue;
-    arr.forEach((f) => drop.add(f));
-    const first = arr[0]!;
-    const rows = arr.map((f) => f.row!).sort((a, b) => a - b);
-    add.push({ ...first, message: `${first.message} (${rows.length}행: ${rows[0]}~${rows[rows.length - 1]}행)`, detail: { rows, count: rows.length } });
+    arr.forEach((x) => drop.add(x.f));
+    const first = arr[0]!.f;
+    const rows = arr.map((x) => x.row).sort((a, b) => a - b);
+    const col = key.split('|col:')[1];
+    const span = col ? `${col}${rows[0]}~${col}${rows[rows.length - 1]}` : `${rows[0]}~${rows[rows.length - 1]}행`;
+    add.push({ ...first, message: `${first.message} (${rows.length}행: ${span})`, detail: { ...(first.detail ?? {}), rows, count: rows.length } });
   }
   return [...list.filter((f) => !drop.has(f)), ...add];
 }
