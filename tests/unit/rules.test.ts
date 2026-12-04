@@ -457,3 +457,15 @@ describe('결정성', () => {
     expect(a.findings).toEqual(b.findings);
   });
 });
+
+describe('사용자에게 보이는 문구', () => {
+  it('basis·message·제외 이유에 내부 메모(출처·결정 경위·날짜·익명화 사례)를 넣지 않는다(내부 메모는 note에)', () => {
+    const INTERNAL = /익명화|작업 지시|개발자|수련간사|학회 확인|OPEN_QUESTIONS|평가표|위원 판정|\d{4}-\d{2}-\d{2}|[A-Z]병원|data\/journals|\.json|reference\.|biblio\./;
+    const texts: [string, string][] = [];
+    for (const r of rules.rules) {
+      texts.push([`${r.id}.basis`, r.basis], [`${r.id}.message`, r.message]);
+      for (const e of (r.target['sheets'] ?? []) as unknown[]) if (e && typeof e === 'object' && 'reason' in e) texts.push([`${r.id}.reason`, String((e as { reason: string }).reason)]);
+    }
+    expect(texts.filter(([, t]) => INTERNAL.test(t ?? '')).map(([k]) => k)).toEqual([]);
+  });
+});

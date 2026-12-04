@@ -445,6 +445,10 @@
         "basis": {
           "type": "string"
         },
+        "note": {
+          "type": "string",
+          "description": "내부 메모(출처·결정 경위·날짜·익명화 사례). 결과 화면·결과 엑셀에는 나오지 않는다. 사용자에게 보일 근거는 basis에 쓴다."
+        },
         "todo": {
           "type": "string"
         },

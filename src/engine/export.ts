@@ -39,7 +39,7 @@ export async function reportToXlsx(report: Report): Promise<Uint8Array> {
       return [k === 'crossref' ? '  Crossref' : '  PubMed', x ? `찾음 ${x.ok} · 없음 ${x.notFound} · 실패 ${x.error} · 요청 ${x.requests} · 재시도 ${x.retries} · 캐시 ${x.cacheHits}` : '-'];
     }),
     ['앱 버전', `${report.tool.app} (엔진 ${report.tool.version})`],
-    ['규칙 파일 버전', `${report.tool.rulesVersion} (${report.tool.rulesStatus})`],
+    ['규칙 파일 버전', `${report.tool.rulesVersion}${report.tool.rulesStatus ? ` (${report.tool.rulesStatus})` : ''}`],
     ['KCI 목록 기준일', report.tool.kciAsOf],
     ['안내', NOTICE],
   ];

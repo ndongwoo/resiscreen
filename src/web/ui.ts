@@ -49,7 +49,7 @@ export function paperRowsText(report: Report): string[][] {
 
 export function versionLine(report: Report): string {
   const t = report.tool;
-  return `앱 버전 ${t.app} (엔진 ${t.version}) · 규칙 파일 ${t.rulesVersion} (${t.rulesStatus}) · KCI 목록 기준일 ${t.kciAsOf}`;
+  return `앱 버전 ${t.app} (엔진 ${t.version}) · 규칙 파일 ${t.rulesVersion}${t.rulesStatus ? ` (${t.rulesStatus})` : ''} · KCI 목록 기준일 ${t.kciAsOf}`;
 }
 
 function where(f: Finding): string {

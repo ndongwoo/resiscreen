@@ -105,7 +105,7 @@ export function paperRule(ctx: Context, rule: Rule): Finding[] {
       if (!isInt(O, 0) || (N !== null && O !== null && O > N)) issues.push(at('corr_local'));
       if (issues.length) out.push(makeFinding(rule, { sheet: c.sheet, cell: issues[0], row: p.row, detail: { cells: issues } }));
     } else if (check === 'claimed_year' && p.claimedYear !== null && p.claimedYear !== ctx.rules.reference.paper_year) {
-      out.push(makeFinding(rule, { sheet: c.sheet, cell: at('published'), row: p.row, detail: { claimed_year: p.claimedYear, paper_year: ctx.rules.reference.paper_year } }));
+      out.push(makeFinding(rule, { sheet: c.sheet, cell: at('published'), row: p.row, message: `${rule.message} (기재 ${p.claimedYear}년, 기준 ${ctx.rules.reference.paper_year}년)`, detail: { claimed_year: p.claimedYear, paper_year: ctx.rules.reference.paper_year } }));
     }
   }
   return out;

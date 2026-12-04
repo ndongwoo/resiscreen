@@ -25,6 +25,8 @@ export interface Rule {
   message: string;
   message_referenced?: string;
   basis: string;
+  /** 내부 메모(출처·결정 경위). 결과에는 넣지 않는다 */
+  note?: string;
   todo?: string;
   exceptions?: { cells: string[]; basis: string | null; basis_kind: string; moved_to?: string; note?: string }[];
 }
