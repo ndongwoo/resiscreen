@@ -257,7 +257,11 @@ describe('evidence', () => {
           E21: 'Mass, neck (가상)', F21: 'Ex. & Bx. (가상)',
           E22: "Warthin's tumor, parotid (가상)", F22: 'Removal of parotid tumor (가상)',
         },
-        'h 갑상선': { E10: 'Thyroid cancer (가상)', F10: 'Excisional biopsy of paratracheal LN (가상)' },
+        'h 갑상선': {
+          E10: 'Thyroid cancer (가상)', F10: 'Excisional biopsy of paratracheal LN (가상)',
+          E11: 'Thyroid cancer (가상)', F11: 'Hemithyroidectomy, parathyroidectomy (가상)',
+          E12: 'Thyroid cancer (가상)', F12: 'Neck node bx, total thyroidectomy (가상)',
+        },
         'c 두경부악성': {
           E10: 'Gingiva cancer (bx: SCC) (가상)', F10: 'Wide excision (가상)',
           E11: 'Thyroid cancer (가상)', F11: 'Neck lymphatic dissection (가상)',

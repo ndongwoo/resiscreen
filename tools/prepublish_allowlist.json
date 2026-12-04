@@ -271,6 +271,22 @@
     {
       "text": "Laryngoscope Investigative Otolaryngology",
       "reason": "공개 학술지 이름(SCIE 확인 목록 시험에 쓰임). 사람·병원을 식별하지 않음"
+    },
+    {
+      "text": "parathyroidectomy",
+      "reason": "일반 의학 용어(수술명). h 시트 제외 규칙 시험의 가상 수술명"
+    },
+    {
+      "text": "Hemithyroidectomy",
+      "reason": "일반 의학 용어(수술명). h 시트 제외 규칙 시험의 가상 수술명"
+    },
+    {
+      "text": "hemithyroidectomy",
+      "reason": "일반 의학 용어(수술명). h 시트 제외 규칙 시험의 가상 수술명"
+    },
+    {
+      "text": "total thyroidectomy",
+      "reason": "일반 의학 용어(수술명). h 시트 제외 규칙 시험의 가상 수술명"
     }
   ],
   "email_domains": [

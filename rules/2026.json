@@ -766,7 +766,7 @@
               "F"
             ],
             "pattern": "parathyroid",
-            "unless": "\\bthyroidectomy\\b|\\blobectomy\\b",
+            "unless": "(?<!para)thyroidectomy|\\blobectomy\\b",
             "reason": "Parathyroidectomy는 갑상선 적출술에 넣을 수 없습니다."
           },
           {
@@ -777,7 +777,7 @@
               "F"
             ],
             "pattern": "\\b(biopsy|bx)\\b(?!\\s*:)",
-            "unless": "\\bthyroidectomy\\b|\\blobectomy\\b",
+            "unless": "(?<!para)thyroidectomy|\\blobectomy\\b",
             "reason": "생검만 한 수술은 갑상선 적출술이 아닙니다."
           },
           {
