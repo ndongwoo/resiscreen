@@ -1,11 +1,9 @@
 /**
  * 화면 진입점. 엑셀 처리는 Web Worker에서 하고, 이 스크립트는 화면만 다룬다.
- * 브라우저 저장소(IndexedDB 'resiscreen')에는 서지 조회 캐시(biblio), SCIE 목록(journals),
- * 그리고 사용자가 '이 브라우저에 기억'을 켠 경우의 연락처 이메일(settings)만 둔다.
+ * 브라우저 저장소(IndexedDB 'resiscreen')에는 서지 조회 캐시(biblio)와 사용자가 '이 브라우저에 기억'을 켠 경우의 연락처 이메일(settings)만 둔다.
  * 연락처 이메일은 Worker로 넘겨 Crossref 요청 URL에만 쓰고 결과·캐시에는 넣지 않는다.
  */
 import type { Level, Report } from '../engine/report.ts';
-import type { JournalList } from '../engine/journals.ts';
 import { IdbCache } from '../engine/biblio/cache.ts';
 import { LATEST } from './rulesets.ts';
 import { resolveReference } from '../engine/reference.ts';
@@ -27,9 +25,6 @@ const progressCard = $<HTMLElement>('progress-card');
 const resultCard = $<HTMLElement>('result-card');
 const bar = $<HTMLDivElement>('bar');
 const paperCount = $<HTMLSpanElement>('paper-count');
-const scieFile = $<HTMLInputElement>('scie-file');
-const scieDelete = $<HTMLButtonElement>('scie-delete');
-const scieStatus = $<HTMLParagraphElement>('scie-status');
 const cacheStatus = $<HTMLSpanElement>('cache-status');
 const contactBox = $<HTMLDivElement>('contact-box');
 const contact = $<HTMLInputElement>('contact');
@@ -40,7 +35,6 @@ contact.placeholder = `예: ${DEFAULT_CONTACT}`;
 
 let worker: Worker | null = null;
 let picked: File | null = null;
-let scie: JournalList | null = null;
 let lastReport: Report | null = null;
 let lastXlsx: ArrayBuffer | null = null;
 let running = false;
@@ -173,7 +167,7 @@ start.addEventListener('click', async () => {
     showError(`파일을 읽지 못했습니다. 파일을 다시 골라 주세요. (${(e as Error).message})`);
     return;
   }
-  send({ type: 'check', bytes, fileName: picked.name, useBiblio: useBiblio.checked, scie, contact: c.email }, [bytes]);
+  send({ type: 'check', bytes, fileName: picked.name, useBiblio: useBiblio.checked, contact: c.email }, [bytes]);
 });
 
 cancel.addEventListener('click', () => {
@@ -287,47 +281,9 @@ function onWorker(m: FromWorker) {
     case 'cacheCleared':
       cacheStatus.textContent = '서지 조회 캐시를 지웠습니다.';
       break;
-    case 'scie':
-      scie = m.list;
-      void journalsStore?.set('scie', { t: Date.now(), v: m.list }).catch(() => undefined);
-      showScie();
-      break;
-    case 'scieError':
-      scieStatus.textContent = `목록을 읽지 못했습니다: ${m.message}`;
-      scieStatus.classList.remove('ok');
-      break;
   }
 }
 
-// ---------- SCIE 목록 ----------
-function showScie() {
-  if (scie) {
-    scieStatus.textContent = `불러온 목록: ${scie.source} · ${scie.journals.length.toLocaleString()}종 · ${scie.as_of} 저장 (이 브라우저에 저장되어 있습니다. 공용 PC라면 사용 후 삭제하세요)`;
-    scieStatus.classList.add('ok');
-    scieDelete.disabled = false;
-  } else {
-    scieStatus.textContent = '불러온 목록 없음 (SCI/SCIE 기재 논문마다 MJL 확인 링크를 보여 줍니다)';
-    scieStatus.classList.remove('ok');
-    scieDelete.disabled = true;
-  }
-}
-scieFile.addEventListener('change', async () => {
-  const f = scieFile.files?.[0];
-  if (!f) return;
-  scieStatus.textContent = '목록을 읽는 중…';
-  const bytes = await f.arrayBuffer();
-  send({ type: 'parseScie', bytes, fileName: f.name }, [bytes]);
-  scieFile.value = '';
-});
-scieDelete.addEventListener('click', async () => {
-  scie = null;
-  try {
-    await journalsStore?.clear();
-  } catch {
-    /* 무시 */
-  }
-  showScie();
-});
 $('clear-cache').addEventListener('click', () => {
   cacheStatus.textContent = '지우는 중…';
   send({ type: 'clearCache' });
@@ -348,13 +304,5 @@ $('clear-cache').addEventListener('click', () => {
   updateStart();
 })();
 
-// 저장된 SCIE 목록 불러오기
-(async () => {
-  try {
-    const saved = await journalsStore?.get('scie');
-    if (saved?.v) scie = saved.v as JournalList;
-  } catch {
-    /* 저장소를 못 쓰면 목록 없이 동작 */
-  }
-  showScie();
-})();
+// 예전 판에서 불러와 저장한 SCIE 목록이 남아 있으면 지운다(병원 화면에서는 목록을 쓰지 않음)
+void journalsStore?.clear().catch(() => undefined);

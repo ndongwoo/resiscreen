@@ -8,7 +8,7 @@ import { BiblioClient } from '../engine/biblio/client.ts';
 import { BiblioCache, IdbCache, MemoryCache, type CacheStore } from '../engine/biblio/cache.ts';
 import type { BiblioSettings } from '../engine/biblio/types.ts';
 import type { FetchLike } from '../engine/biblio/throttle.ts';
-import { applyAliases, parseJournalListFile, type JournalList, type JournalLists } from '../engine/journals.ts';
+import { applyAliases, type JournalList, type JournalLists } from '../engine/journals.ts';
 import { resolveReference } from '../engine/rules.ts';
 import { FORMULAS, LATEST, RULESETS } from './rulesets.ts';
 import kciJson from '../../data/journals/kci.json';
@@ -54,15 +54,6 @@ scope.onmessage = async (ev: MessageEvent<ToWorker>) => {
     post({ type: 'cacheCleared' });
     return;
   }
-  if (msg.type === 'parseScie') {
-    try {
-      const list = await parseJournalListFile(new Uint8Array(msg.bytes), msg.fileName);
-      post({ type: 'scie', list: { ...list, as_of: new Date().toISOString().slice(0, 10) } });
-    } catch (e) {
-      post({ type: 'scieError', message: (e as Error).message });
-    }
-    return;
-  }
   if (msg.type === 'clearResult') {
     // 엑셀 내용(통합문서)·결과·서지 클라이언트를 모두 놓아 메모리에서 지워지게 한다
     last = null;
@@ -101,7 +92,7 @@ scope.onmessage = async (ev: MessageEvent<ToWorker>) => {
             msg.contact,
           )
         : null;
-      const journals: JournalLists = { ...baseJournals, ...(msg.scie ? { scie: msg.scie } : {}) };
+      const journals: JournalLists = baseJournals; // 병원 화면은 SCIE 목록 없이 논문마다 MJL 확인 링크를 낸다
       const { report, session } = await checkWorkbookSession({
         bytes: new Uint8Array(msg.bytes),
         fileName: msg.fileName,
