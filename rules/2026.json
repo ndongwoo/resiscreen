@@ -1079,19 +1079,20 @@
       "basis": "작성법 A6: 'A-3-3, A-10-3, B-2-3, E-2-b는 3월~2월까지임'"
     },
     {
-      "id": "P-PERIOD-LIMIT",
+      "id": "P-PERIOD-A33",
       "type": "period",
-      "level": "INFO",
+      "level": "WARNING",
       "enabled": true,
       "target": {
-        "sheets": [
-          "A-3-3",
-          "A-10-3-d"
-        ],
-        "check": "structure_limit"
+        "sheet": "A-3-3",
+        "first_row": 4,
+        "date_col": "E",
+        "period": "period_mar_feb",
+        "check": "text_dates"
       },
-      "message": "A-3-3(파견기간 '0개월')·A-10-3(월별 당직표)은 날짜 칸이 없어 {marfeb_period} 기간 검사를 자동으로 할 수 없습니다.",
-      "basis": "작성법 A6. A-3-3 E3 '파견기간 (0개월)', A-10-3-d A2 '기준기간: 평가전년도 3/1일부터 평가년도 2월 말일까지'"
+      "message": "A-3-3: 파견기간에 적은 날짜가 {marfeb_period} 밖입니다.",
+      "basis": "작성법 A6: 'A-3-3, A-10-3, B-2-3, E-2-b는 3월~2월까지임'",
+      "note": "파견기간 칸은 개월 수만 적게 되어 있어 날짜를 적은 행만 검사한다. 2026-12-04 25개 병원 조사: 날짜를 적은 곳은 1곳, 모두 기간 안. A-10-3-d는 양식에 3월~2월이 고정되어 있어 검사하지 않는다(이전 P-PERIOD-LIMIT INFO 삭제)."
     },
     {
       "id": "B-2-3-ROWS",

@@ -71,11 +71,40 @@ export function yearMissingLimit(ctx: Context, rule: Rule): Finding[] {
   return out;
 }
 
-/** 날짜 칸이 없는 구조라 기간 검사를 못 하는 시트 안내 */
-export function structureLimit(ctx: Context, rule: Rule): Finding[] {
-  return (rule.target.sheets as string[])
-    .filter((s) => ctx.wb.sheetByName.has(s))
-    .map((s) => makeFinding(rule, { sheet: s }));
+/** 글 속 날짜 'YYYY.M.D', 'YYYY-MM-DD', 'YYYY/M/D', 'YYYY년 M월 D일', 'YYYY.M'(일 없음)를 모두 읽는다 */
+export function datesInText(text: string): { iso: string; day: boolean }[] {
+  const out: { iso: string; day: boolean }[] = [];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const re = /(?<!\d)((?:19|20)\d{2})\s*(?:[./-]|년)\s*(\d{1,2})\s*(?:(?:[./-]|월)\s*(\d{1,2})(?!\d))?/g;
+  for (const m of text.matchAll(re)) {
+    const y = +m[1]!;
+    const mo = +m[2]!;
+    const d = m[3] === undefined ? undefined : +m[3];
+    if (mo < 1 || mo > 12 || (d !== undefined && (d < 1 || d > 31))) continue;
+    out.push({ iso: `${y}-${pad(mo)}-${pad(d ?? 1)}`, day: d !== undefined });
+  }
+  return out;
+}
+
+/** 자유 기재 칸(예: A-3-3 파견기간)에 날짜가 적혀 있으면 그 날짜만 기간과 비교한다. 개월 수만 적은 칸은 보지 않는다. */
+export function textDates(ctx: Context, rule: Rule): Finding[] {
+  const t = rule.target;
+  const p = periodOf(ctx, t.period);
+  const sheet = ctx.wb.sheetByName.get(t.sheet);
+  if (!sheet) return [];
+  const out: Finding[] = [];
+  for (const row of dataRows(sheet, t.date_col, t.first_row, t.last_row)) {
+    const ref = `${t.date_col}${row}`;
+    const cell = sheet.cells.get(ref);
+    let dates: { iso: string; day: boolean }[];
+    if (typeof cell?.value === 'number') {
+      const d = parseLooseDate(cell, ctx.wb.date1904);
+      dates = d.invalid ? [] : [{ iso: dateToISO(d)!, day: true }];
+    } else dates = datesInText(String(cell?.value ?? ''));
+    const outside = dates.filter((d) => (d.day ? d.iso : `${d.iso.slice(0, 8)}31`) < p.start || d.iso > p.end).map((d) => (d.day ? d.iso : d.iso.slice(0, 7)));
+    if (outside.length) out.push(makeFinding(rule, { sheet: t.sheet, cell: ref, row, message: `${rule.message} (${outside.join(', ')})`, detail: { dates: outside, period: p } }));
+  }
+  return out;
 }
 
 /** 머리글 문구에서 첫 날짜를 읽는다: 'YYYY년 M/D일', 'YYYY년 M월 D일', '(YYYY년) 2월말일' */

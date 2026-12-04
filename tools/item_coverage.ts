@@ -86,8 +86,7 @@ for (const c of (rule('S-DATE-HDR').target as any).checks) add(c.cell, `머리�
 // 세부 시트 쪽 점검(전체 시트 칸에는 걸리지 않음)
 const EXTRA: Record<string, string> = {
   P: 'B-5 분모·A-2-2 n(A-3-2 시트) 재계산에 사용',
-  R: '기간 검사 불가 INFO [P-PERIOD-LIMIT] (A-3-3 시트)',
-  CT: '기간 검사 불가 INFO [P-PERIOD-LIMIT] (A-10-3-d 시트)',
+  R: '파견기간에 날짜를 적은 행만 기간 검사 WARNING [P-PERIOD-A33] (A-3-3 시트)',
   DS: 'B-2-3 시트 행사 점검 WARNING [B-2-3-KIND, B-2-3-DUP, B-2-3-ROWS, P-PERIOD-MARFEB]',
   DZ: '논문 시트 검사(P-*) 전체',
   BQ: 'A-6 시트 확인서 첨부 WARNING [A-6-EVID-01]',

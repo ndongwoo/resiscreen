@@ -166,8 +166,8 @@ function handlerFor(rule: Rule): Handler | null {
       return t.sum_col ? clinical.sideSum : clinical.rowsVsTotal;
     case 'period':
       if (t.check === 'year_missing_limit') return period.yearMissingLimit;
-      if (t.check === 'structure_limit') return period.structureLimit;
       if (t.check === 'header_date') return period.headerDates;
+      if (t.check === 'text_dates') return period.textDates;
       return period.dateRange;
     case 'threshold':
       return clinical.threshold;

@@ -44,7 +44,7 @@ describe('합성 완성본', () => {
     const r = await run();
     expect(r.supported).toBe(true);
     expect(r.findings.filter((f) => f.level !== 'INFO')).toEqual([]);
-    expect(new Set(r.findings.map((f) => f.ruleId))).toEqual(new Set(['A-6-DATE-LIMIT', 'P-PERIOD-LIMIT', 'P-BIB-OFF', 'P-JOUR-SCIE-SKIP']));
+    expect(new Set(r.findings.map((f) => f.ruleId))).toEqual(new Set(['A-6-DATE-LIMIT', 'P-BIB-OFF', 'P-JOUR-SCIE-SKIP']));
   });
 });
 
@@ -177,6 +177,14 @@ describe('period', () => {
   it('B-2-3 일시는 2025-03~2026-02', async () => {
     expect(by((await run(patch('B-2-3', { C3: '2026.02.20' }))).findings, 'P-PERIOD-MARFEB')).toHaveLength(0);
     expect(by((await run(patch('B-2-3', { C3: '2025.02.20' }))).findings, 'P-PERIOD-MARFEB')).toHaveLength(1);
+  });
+  it('A-3-3 파견기간: 날짜를 적은 행만 2025-03~2026-02와 비교한다(가상 값)', async () => {
+    const a33 = (cells: Record<string, unknown>) => run(patch('A-3-3', cells as never)).then((r) => by(r.findings, 'P-PERIOD-A33'));
+    expect(await a33({ E4: 2, E5: '3개월', E6: '2025.06.01~2025.08.31 (3개월)', E7: '2025-12 ~ 2026-02' })).toEqual([]);
+    const bad = await a33({ E4: '2025.01.01~2025.03.31 (3개월)', E5: '2026년 1월 1일 ~ 2026년 3월 31일', E6: '2025.02~2025.04' });
+    expect(bad.map((f) => f.cell)).toEqual(['E4', 'E5', 'E6']);
+    expect(bad[0]!.message).toContain('(2025-01-01)');
+    expect(bad[2]!.message).toContain('(2025-02)');
   });
 });
 
@@ -380,7 +388,7 @@ describe('메시지 자리표시(연도·기준일)', () => {
     expect(m['A-6-DATE-LIMIT']).toBe("수술 날짜가 'O월 O일' 형식이라 연도가 없어 2025년 1~12월 기간 검사를 자동으로 할 수 없습니다(연도가 적힌 행만 검사).");
     expect(m['A-6-DATE-01']).toBe('수술(검사) 날짜가 2025년 1~12월 밖입니다.');
     expect(m['P-PERIOD-MARFEB']).toBe('B-2-3: 학술대회 일시가 2025년 3월~2026년 2월 밖입니다.');
-    expect(m['P-PERIOD-LIMIT']).toBe("A-3-3(파견기간 '0개월')·A-10-3(월별 당직표)은 날짜 칸이 없어 2025년 3월~2026년 2월 기간 검사를 자동으로 할 수 없습니다.");
+    expect(m['P-PERIOD-A33']).toBe('A-3-3: 파견기간에 적은 날짜가 2025년 3월~2026년 2월 밖입니다.');
   });
   it('다른 해에는 그 해 기준일로 채운다(2028 윤년 포함)', () => {
     const v27 = messageVars({ ...rules, form: { ...rules.form, year: 2027 } });
