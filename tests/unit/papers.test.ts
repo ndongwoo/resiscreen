@@ -46,6 +46,42 @@ describe('시트 안 검사', () => {
   });
 });
 
+describe('주저자 신분(학회 결과표 기준)', () => {
+  const runAuthors = async (paper: Record<string, CellSpec | undefined>, staff: string[] = ['가상일', '가상이']) => {
+    const a21: Record<string, CellSpec> = {};
+    staff.forEach((n, i) => (a21[`B${5 + i}`] = n));
+    const bytes = await buildXlsx(syntheticForm(rules, formulas, { papers: 1, patch: { 논문: paper, 'A-2-1': a21 } }));
+    return (await checkWorkbook({ bytes, fileName: 'x.xlsx', rules, formulas, biblio: null, journals: KCI })).findings;
+  };
+  it('명단에 있는 전문의만 해당 병원 저자로 셌으면 결과 없음', async () => {
+    const f = await runAuthors({ F4: '가상일', G4: '전문의', H4: '가상병원 이비인후과', K4: '가상이', L4: '전문의', M4: '가상병원 이비인후과' });
+    expect(by(f, 'P-AUTH-ROLE').concat(by(f, 'P-AUTH-ROSTER'))).toEqual([]);
+  });
+  it('연구원·다른 과 전문의를 해당 병원 저자로 세면 WARNING, 0으로 적었으면 결과 없음', async () => {
+    const bad = await runAuthors({ F4: '가상삼', G4: '연구원', H4: '가상대학교 공과대학', K4: '가상사', L4: '전문의', M4: '가상병원 영상의학과' });
+    expect(by(bad, 'P-AUTH-ROLE').map((x) => x.cell)).toEqual(['J4', 'O4']);
+    const ok = await runAuthors({ F4: '가상삼', G4: '연구원', H4: '가상대학교 공과대학', J4: 0, K4: '가상이', L4: '전문의', M4: '가상병원 이비인후과' });
+    expect(by(ok, 'P-AUTH-ROLE')).toEqual([]);
+  });
+  it('공동 저자 칸은 줄마다 짝짓고, 한 사람이 연구원·전문의를 함께 적으면 대상으로 본다', async () => {
+    const f = await runAuthors({ F4: '가상삼\n가상일', G4: '연구원\n전문의', H4: '가상연구소\n가상병원 이비인후과', I4: 2, J4: 1, K4: '가상이', L4: '연구원/전문의', M4: '가상병원 이비인후과, 가상대학교 의생명과학과' });
+    expect(by(f, 'P-AUTH-ROLE')).toEqual([]);
+    expect(by(f, 'P-AUTH-ROSTER')).toEqual([]);
+  });
+  it('총 2명인데 이름을 1명만 적은 경우는 신분 경고를 내지 않는다', async () => {
+    expect(by(await runAuthors({ F4: '가상일', G4: '전문의', H4: '가상병원 이비인후과', I4: 2, J4: 2 }), 'P-AUTH-ROLE')).toEqual([]);
+  });
+  it('명단에 없는 전문의를 해당 병원 저자로 세면 INFO, 전공의·비고에 퇴국 표시는 넘어간다', async () => {
+    const f = await runAuthors({ F4: '가상오', G4: '전문의', H4: '가상병원 이비인후과', K4: '가상육', L4: '전공의', M4: '가상병원 이비인후과' });
+    expect(by(f, 'P-AUTH-ROSTER').map((x) => x.cell)).toEqual(['F4']);
+    expect(by(f, 'P-AUTH-ROSTER')[0]!.message).toContain('(가상오)');
+    expect(by(await runAuthors({ F4: '가상오', G4: '전문의', R4: '가상 퇴국 2020' }), 'P-AUTH-ROSTER')).toEqual([]);
+  });
+  it('명단 시트가 비어 있으면 대조하지 않는다', async () => {
+    expect(by(await runAuthors({ F4: '가상오', G4: '전문의' }, []), 'P-AUTH-ROSTER')).toEqual([]);
+  });
+});
+
 describe('외부 조회 실패(네트워크 끊김)', () => {
   it('검사는 끝까지 돌고 논문에만 "확인 불가" WARNING', async () => {
     const { f } = fakeFetch({});

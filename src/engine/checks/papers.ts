@@ -27,6 +27,66 @@ export interface PapersConfig {
   non_original_types?: string[];
   predatory?: { journals: string[]; title_keywords: string[]; max_pages: number };
   journal_lists?: Record<string, string>;
+  authors?: AuthorsConfig;
+}
+
+/** 주저자(제1저자·교신저자) 신분 검사 설정 */
+export interface AuthorsConfig {
+  /** 이 단어가 직위에 있으면 점수 대상 신분(전문의·전공의 등) */
+  physician_role: string;
+  /** 소속에 이 단어가 있고 eligible_dept가 없으면 다른 과(또는 기관) */
+  other_dept: string;
+  eligible_dept: string;
+  /** 명단 대조에서 빼는 직위(명단 시트가 없는 신분, 예: 전공의) */
+  roster_skip_role: string;
+  /** 비고에 이 단어가 있으면 명단 대조에서 뺀다(퇴국·이직 표시) */
+  left_note: string;
+  /** 이름 명단: 시트·열·시작 행 */
+  roster: { sheet: string; cols: string[]; first_row: number }[];
+}
+
+interface AuthorGroup {
+  name: string;
+  role: string;
+  affil: string;
+  total: string;
+  local: string;
+}
+
+const AUTHOR_GROUPS: AuthorGroup[] = [
+  { name: 'first_author', role: 'first_author_role', affil: 'first_author_affil', total: 'first_author_total', local: 'first_author_local' },
+  { name: 'corr_author', role: 'corr_role', affil: 'corr_affil', total: 'corr_total', local: 'corr_local' },
+];
+
+/** 한 칸에 여러 명을 줄바꿈·쉼표·슬래시·세미콜론으로 적은 경우 나눈다 */
+export function splitList(text: string): string[] {
+  return text
+    .split(/[\n,;/·]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+/** 이름 비교용: 공백·괄호 내용 제거 */
+export function normName(text: string): string {
+  return text.replace(/\([^)]*\)/g, '').replace(/\s+/g, '');
+}
+
+/** 저자별 점수 대상 여부. 이름·직위·소속 줄 수가 같으면 한 줄씩 짝짓고, 다르면 칸 전체로 본다 */
+export function eligibleAuthors(names: string[], roles: string[], affils: string[], a: AuthorsConfig): { name: string; eligible: boolean; role: string }[] {
+  const phys = new RegExp(a.physician_role, 'i');
+  const other = new RegExp(a.other_dept, 'i');
+  const ent = new RegExp(a.eligible_dept, 'i');
+  const n = names.length;
+  // 한 사람에 직위를 '연구원/전문의'처럼 함께 적은 경우: 이름이 1명이면 직위 칸 전체를 그 사람 것으로 본다
+  const roleOf = (i: number) => (n === 1 ? roles.join(' ') : roles.length === n ? roles[i]! : '');
+  const affilOf = (i: number) => (n === 1 ? affils.join(' ') : affils.length === n ? affils[i]! : '');
+  return names.map((name, i) => {
+    const role = roleOf(i);
+    const affil = affilOf(i);
+    const okRole = role === '' ? true : phys.test(role);
+    const otherDept = affil !== '' && other.test(affil) && !ent.test(affil);
+    return { name, role, eligible: okRole && !otherDept };
+  });
 }
 
 export interface PaperRow {
@@ -40,7 +100,7 @@ export interface PaperRow {
   firstAuthorTotal: number | null;
 }
 
-const LOCAL = new Set(['claim_type', 'required_cols', 'author_counts', 'claimed_year']);
+const LOCAL = new Set(['claim_type', 'required_cols', 'author_counts', 'claimed_year', 'author_role', 'author_roster']);
 
 function cfg(ctx: Context): PapersConfig | undefined {
   return ctx.rules.papers;
@@ -86,6 +146,7 @@ export function paperRule(ctx: Context, rule: Rule): Finding[] {
   if (!c || !sheet) return [];
   const col = c.columns;
   const out: Finding[] = [];
+  if (check === 'author_role' || check === 'author_roster') return authorChecks(ctx, rule, c, check);
   for (const p of paperRows(ctx)) {
     const at = (k: string) => `${col[k]}${p.row}`;
     const cell = (k: string) => sheet.cells.get(at(k));
@@ -106,6 +167,64 @@ export function paperRule(ctx: Context, rule: Rule): Finding[] {
       if (issues.length) out.push(makeFinding(rule, { sheet: c.sheet, cell: issues[0], row: p.row, detail: { cells: issues } }));
     } else if (check === 'claimed_year' && p.claimedYear !== null && p.claimedYear !== ctx.rules.reference.paper_year) {
       out.push(makeFinding(rule, { sheet: c.sheet, cell: at('published'), row: p.row, message: `${rule.message} (기재 ${p.claimedYear}년, 기준 ${ctx.rules.reference.paper_year}년)`, detail: { claimed_year: p.claimedYear, paper_year: ctx.rules.reference.paper_year } }));
+    }
+  }
+  return out;
+}
+
+/** 이 병원 소속 전문의 이름 명단(A-2-1·A-2-5 등) */
+function rosterNames(ctx: Context, a: AuthorsConfig): Set<string> {
+  const names = new Set<string>();
+  for (const r of a.roster) {
+    const sheet = ctx.wb.sheetByName.get(r.sheet);
+    if (!sheet) continue;
+    const cols = new Set(r.cols.map(colToIndex));
+    for (const cell of sheet.cells.values()) {
+      if (!cols.has(cell.col) || cell.row < r.first_row) continue;
+      for (const n of splitList(asText(cell))) names.add(normName(n));
+    }
+  }
+  names.delete('');
+  return names;
+}
+
+/**
+ * author_role: 해당 병원 저자 수(J·O)가 점수 대상 신분(전문의·전공의, 이비인후과)인 저자 수보다 크면 경고.
+ * author_roster: 해당 병원 저자로 센 전문의가 명단(A-2-1·A-2-5)에 없으면 안내. 전공의는 이름 명단이 없어 보지 않는다.
+ */
+function authorChecks(ctx: Context, rule: Rule, c: PapersConfig, check: string): Finding[] {
+  const a = c.authors;
+  const sheet = ctx.wb.sheetByName.get(c.sheet);
+  if (!a || !sheet) return [];
+  const col = c.columns;
+  const roster = check === 'author_roster' ? rosterNames(ctx, a) : new Set<string>();
+  if (check === 'author_roster' && roster.size === 0) return [];
+  const skip = new RegExp(a.roster_skip_role, 'i');
+  const left = new RegExp(a.left_note, 'i');
+  const out: Finding[] = [];
+  for (const p of paperRows(ctx)) {
+    const text = (k: string) => (col[k] ? asText(sheet.cells.get(`${col[k]}${p.row}`)).trim() : '');
+    for (const g of AUTHOR_GROUPS) {
+      const local = toNumber(sheet.cells.get(`${col[g.local]}${p.row}`));
+      if (!col[g.name] || local === null || local < 1) continue;
+      const names = splitList(text(g.name));
+      if (!names.length) continue;
+      const authors = eligibleAuthors(names, splitList(text(g.role)), splitList(text(g.affil)), a);
+      const ok = authors.filter((x) => x.eligible);
+      const cell = `${col[g.local]}${p.row}`;
+      if (check === 'author_role') {
+        // 이름을 덜 적은 경우(총 2명인데 1명만 기재)는 신분 문제가 아니므로, 대상이 아닌 저자가 적혀 있을 때만 본다
+        const not = authors.filter((x) => !x.eligible).map((x) => x.name);
+        if (not.length && local > ok.length) {
+          out.push(makeFinding(rule, { sheet: c.sheet, cell, row: p.row, message: `${rule.message} (${col[g.name]}${p.row}: ${not.join(', ')})`, detail: { local, eligible: ok.length, authors: not } }));
+        }
+      } else {
+        if (left.test(text('note'))) continue;
+        // 공동 저자 칸은 순서·표기가 제각각이라, 이름 하나라도 명단에 있으면 넘어간다
+        const targets = ok.filter((x) => !skip.test(x.role));
+        if (!targets.length || targets.some((x) => roster.has(normName(x.name)))) continue;
+        out.push(makeFinding(rule, { sheet: c.sheet, cell: `${col[g.name]}${p.row}`, row: p.row, message: `${rule.message} (${targets.map((x) => x.name).join(', ')})`, detail: { names: targets.map((x) => x.name) } }));
+      }
     }
   }
   return out;

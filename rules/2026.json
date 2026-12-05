@@ -1246,6 +1246,30 @@
       "basis": "논문주의사항 3): 제1저자·교신저자 수로 0.5/n, 0.5/m 배분. 해당 병원 저자 수는 총수보다 클 수 없음"
     },
     {
+      "id": "P-AUTH-ROLE",
+      "type": "paper",
+      "level": "WARNING",
+      "enabled": true,
+      "target": {
+        "check": "author_role"
+      },
+      "message": "논문: 해당 병원 저자 수에 전문의·전공의가 아닌 저자(연구원·대학원생 등)나 다른 과 의료진이 들어간 것으로 보입니다. 이런 저자는 점수에서 제외됩니다.",
+      "basis": "논문 점수 산정 기준: 전공의·교수 등의 신분이 아닌 '연구원', '다른 과 의료진'이 해당 병원 소속으로 주저자가 된 경우 점수에서 제외",
+      "note": "석준걸 교수 회신 2026-12-05. 직위(G·L)·소속(H·M) 칸으로 판단. 해당 병원 저자 수(J·O)가 점수 대상 저자 수보다 클 때만 경고(25개 병원 평가전 파일에서 병원들은 대부분 이미 0으로 적음)."
+    },
+    {
+      "id": "P-AUTH-ROSTER",
+      "type": "paper",
+      "level": "INFO",
+      "enabled": true,
+      "target": {
+        "check": "author_roster"
+      },
+      "message": "논문: 해당 병원 저자로 센 주저자가 전문의 명단(A-2-1·A-2-5)에 없습니다. 논문 투고 시점에 병원 소속의 이비인후과 의료진이 맞는지 확인하세요. 졸국·이직한 저자는 비고에 적으세요.",
+      "basis": "논문 점수 산정 기준: A-2-1, A-2-5 등 시트에 없는 이름이 주저자로 등재된 경우 졸국·이직한 소속 교수(또는 전공의)인지 확인. 논문 시트 R열 '비고 (퇴국, 사직연도 표시)'",
+      "note": "석준걸 교수 회신 2026-12-05. 전공의는 이름 명단 시트가 없어 대조하지 않음. 비고에 퇴국·이직·연도 표시가 있으면 뺌."
+    },
+    {
       "id": "P-QYEAR-01",
       "type": "paper",
       "level": "WARNING",
@@ -1463,7 +1487,13 @@
       "corr_local": "O",
       "submitted": "P",
       "published": "Q",
-      "note": "R"
+      "note": "R",
+      "first_author": "F",
+      "first_author_role": "G",
+      "first_author_affil": "H",
+      "corr_author": "K",
+      "corr_role": "L",
+      "corr_affil": "M"
     },
     "doi_header": "^(doi|pmid|doi\\s*/\\s*pmid)$",
     "claim_options": [
@@ -1519,7 +1549,38 @@
       "kci": "data/journals/kci.json",
       "related": "data/journals/kci_related.json",
       "kci_aliases": "data/journals/kci_aliases.json"
+    },
+    "authors": {
+      "physician_role": "전문의|전공의|교수|임상강사|전임의|펠로우|fellow|강사|의사|레지던트|resident|과장",
+      "other_dept": "내과|외과|산부인과|영상|병리|가정의학|정신|소아|안과|피부|비뇨|재활|마취|신경과|치과|성형|응급|방사선|진단검사|핵의학|예방의학|직업환경|간호|보건|공학|공과|자연과학|인문|정보|통계|약학|clinic|연구원|연구소|연구센터|의생명|의과학|생명과학|대학원|학과",
+      "eligible_dept": "이비인후|인후과|ENT|otorhino|otolaryng|두경부|head\\s*and\\s*neck",
+      "roster_skip_role": "전공의|레지던트|resident",
+      "left_note": "퇴국|퇴직|사직|이직|전출|근무|졸국|(19|20)\\d\\d",
+      "roster": [
+        {
+          "sheet": "A-2-1",
+          "cols": [
+            "B"
+          ],
+          "first_row": 5
+        },
+        {
+          "sheet": "A-2-5",
+          "cols": [
+            "B"
+          ],
+          "first_row": 5
+        },
+        {
+          "sheet": "논문",
+          "cols": [
+            "Y",
+            "Z"
+          ],
+          "first_row": 4
+        }
+      ]
     }
   },
-  "rules_version": "2026.10.0"
+  "rules_version": "2026.11.0"
 }

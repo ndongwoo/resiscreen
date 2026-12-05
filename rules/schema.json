@@ -343,6 +343,30 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "authors": {
+          "type": "object",
+          "description": "주저자 신분 검사(P-AUTH-ROLE, P-AUTH-ROSTER) 설정. 정규식 문자열과 이름 명단 위치",
+          "required": ["physician_role", "other_dept", "eligible_dept", "roster_skip_role", "left_note", "roster"],
+          "properties": {
+            "physician_role": { "type": "string" },
+            "other_dept": { "type": "string" },
+            "eligible_dept": { "type": "string" },
+            "roster_skip_role": { "type": "string" },
+            "left_note": { "type": "string" },
+            "roster": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["sheet", "cols", "first_row"],
+                "properties": {
+                  "sheet": { "type": "string" },
+                  "cols": { "type": "array", "items": { "$ref": "#/definitions/col" } },
+                  "first_row": { "type": "integer" }
+                }
+              }
+            }
+          }
         }
       }
     },
